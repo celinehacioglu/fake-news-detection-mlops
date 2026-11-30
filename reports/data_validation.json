@@ -1,0 +1,16 @@
+{
+  "rows": 72134,
+  "label_counts": {
+    "real": 35028,
+    "fake": 37106
+  },
+  "missing_title": 558,
+  "missing_text": 39,
+  "duplicate_rows": 8456,
+  "duplicate_texts": 9415,
+  "texts_under_50_chars": 1127,
+  "label_semantics": {
+    "reuters_share_real": 0.6071,
+    "reuters_share_fake": 0.0004
+  }
+}

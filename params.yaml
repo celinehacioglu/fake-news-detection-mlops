@@ -1,0 +1,14 @@
+# Single source of truth for every pipeline stage.
+data:
+  # WELFake (Verma et al., 2021), CC BY 4.0
+  # Kaggle page: https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification
+  # The file is fetched from the authors' Zenodo record so that no Kaggle login is needed
+  # and the download can be verified against the published checksum.
+  url: https://zenodo.org/api/records/4561253/files/WELFake_Dataset.csv/content
+  md5: 73c9675a4b3d09f86a6933d0b8d7d908
+  raw_path: data/raw/WELFake_Dataset.csv
+
+validation:
+  expected_rows: 72134
+  min_class_share: 0.40
+  report_path: reports/data_validation.json

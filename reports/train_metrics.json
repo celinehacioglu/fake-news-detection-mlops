@@ -1,0 +1,68 @@
+{
+  "runs": [
+    {
+      "model": "naive_bayes",
+      "variant": "raw",
+      "accuracy": 0.904,
+      "precision": 0.8768,
+      "recall": 0.9084,
+      "f1": 0.8923,
+      "macro_f1": 0.9029,
+      "roc_auc": 0.9653
+    },
+    {
+      "model": "logistic_regression",
+      "variant": "raw",
+      "accuracy": 0.9679,
+      "precision": 0.967,
+      "recall": 0.9595,
+      "f1": 0.9632,
+      "macro_f1": 0.9674,
+      "roc_auc": 0.9955
+    },
+    {
+      "model": "linear_svm",
+      "variant": "raw",
+      "accuracy": 0.968,
+      "precision": 0.9649,
+      "recall": 0.962,
+      "f1": 0.9634,
+      "macro_f1": 0.9675,
+      "roc_auc": 0.9957
+    },
+    {
+      "model": "naive_bayes",
+      "variant": "clean",
+      "accuracy": 0.889,
+      "precision": 0.8584,
+      "recall": 0.8939,
+      "f1": 0.8758,
+      "macro_f1": 0.8877,
+      "roc_auc": 0.9541
+    },
+    {
+      "model": "logistic_regression",
+      "variant": "clean",
+      "accuracy": 0.9516,
+      "precision": 0.9503,
+      "recall": 0.9384,
+      "f1": 0.9443,
+      "macro_f1": 0.9507,
+      "roc_auc": 0.9898
+    },
+    {
+      "model": "linear_svm",
+      "variant": "clean",
+      "accuracy": 0.9511,
+      "precision": 0.9469,
+      "recall": 0.9412,
+      "f1": 0.944,
+      "macro_f1": 0.9503,
+      "roc_auc": 0.9898
+    }
+  ],
+  "selected": {
+    "model": "logistic_regression",
+    "variant": "clean"
+  }
+}

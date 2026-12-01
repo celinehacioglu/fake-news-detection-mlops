@@ -38,6 +38,7 @@ make install
 | Validate | `make validate` | Checks schema, size, class balance and label semantics; writes `reports/data_validation.json` |
 | Clean | `make clean` | Removes source artefacts, short texts and duplicates; writes stratified train/validation/test splits and `reports/data_cleaning.json` |
 | EDA | `make eda` | Writes descriptive figures to `reports/figures/` |
+| Train | `make train` | Trains three models on raw and cleaned text, tracks every run with MLflow and saves the best one; writes `reports/train_metrics.json` |
 
 ### Why the cleaning stage matters
 
@@ -49,6 +50,17 @@ what it says. A classifier can exploit them without learning anything about the 
 The cleaning stage removes these artefacts and keeps both versions of every article
 (`text_raw` and `text`), so their effect on model performance can be measured on identical
 splits. After cleaning, 60,839 of the 72,134 raw articles remain.
+
+### Model comparison (validation split)
+
+| Model | F1 on raw text | F1 on cleaned text |
+|---|---|---|
+| Naive Bayes | 0.892 | 0.876 |
+| Logistic regression | 0.963 | **0.944** |
+| Linear SVM | 0.963 | 0.944 |
+
+Logistic regression on cleaned text is selected. Runs can be inspected with
+`mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
 ## Development
 
@@ -67,8 +79,13 @@ make test   # pytest
 │   │   ├── ingest.py      # download + checksum verification
 │   │   ├── validate.py    # schema and data quality checks
 │   │   └── clean.py       # artefact removal, deduplication, splits
-│   └── analysis/
-│       └── eda.py         # exploratory figures
+│   ├── text.py            # cleaning rules shared by pipeline and serving
+│   ├── features.py        # model input construction
+│   ├── analysis/
+│   │   └── eda.py         # exploratory figures
+│   └── models/
+│       ├── train.py       # experiments, tracking, model selection
+│       └── metrics.py     # classification metrics
 ├── tests/                 # unit tests
 └── reports/               # generated reports and figures
 ```

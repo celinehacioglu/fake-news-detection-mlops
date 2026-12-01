@@ -36,6 +36,19 @@ make install
 |---|---|---|
 | Ingest | `make ingest` | Downloads the raw dataset and verifies its checksum |
 | Validate | `make validate` | Checks schema, size, class balance and label semantics; writes `reports/data_validation.json` |
+| Clean | `make clean` | Removes source artefacts, short texts and duplicates; writes stratified train/validation/test splits and `reports/data_cleaning.json` |
+| EDA | `make eda` | Writes descriptive figures to `reports/figures/` |
+
+### Why the cleaning stage matters
+
+The raw corpus contains strings that reveal where an article was published rather than
+what it says. A classifier can exploit them without learning anything about the content.
+
+![Source artefacts in the raw data](reports/figures/eda_source_artifacts.png)
+
+The cleaning stage removes these artefacts and keeps both versions of every article
+(`text_raw` and `text`), so their effect on model performance can be measured on identical
+splits. After cleaning, 60,839 of the 72,134 raw articles remain.
 
 ## Development
 
@@ -50,9 +63,12 @@ make test   # pytest
 ├── params.yaml            # all pipeline parameters
 ├── src/fakenews/
 │   ├── config.py          # parameter loading
-│   └── data/
-│       ├── ingest.py      # download + checksum verification
-│       └── validate.py    # schema and data quality checks
+│   ├── data/
+│   │   ├── ingest.py      # download + checksum verification
+│   │   ├── validate.py    # schema and data quality checks
+│   │   └── clean.py       # artefact removal, deduplication, splits
+│   └── analysis/
+│       └── eda.py         # exploratory figures
 ├── tests/                 # unit tests
-└── reports/               # generated reports
+└── reports/               # generated reports and figures
 ```

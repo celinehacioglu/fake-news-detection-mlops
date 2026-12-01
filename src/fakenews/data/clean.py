@@ -12,64 +12,17 @@ effect of the artefacts on model performance can be measured on identical
 splits.
 """
 
-import hashlib
 import json
 import logging
-import re
 
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from fakenews.config import load_params, resolve
 from fakenews.data.validate import FAKE, REAL, load_raw
+from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, fingerprint, strip_artifacts
 
 logger = logging.getLogger(__name__)
-
-# --- Source artefacts in the article body -----------------------------------
-TEXT_PATTERNS = [
-    # "WASHINGTON (Reuters) - " dateline at the start of an article
-    re.compile(r"^.{0,150}?\(Reuters\)\s*[-–—]?\s*"),
-    # any remaining agency tag
-    re.compile(r"\(Reuters\)"),
-    # site-specific openers
-    re.compile(r"^21st Century Wire says\s*"),
-    # image credits and syndication footers close to the end of an article
-    re.compile(r"Featured image.{0,300}$", re.IGNORECASE | re.DOTALL),
-    re.compile(r"(Via|Read more|Source):.{0,200}$", re.DOTALL),
-    re.compile(r"\(?(Photo|Image)s? by [^.()]{0,80}Getty Images\)?", re.IGNORECASE),
-    re.compile(r"Getty Images"),
-    # links, embedded tweets and user handles
-    re.compile(r"(https?://|www\.)\S+"),
-    re.compile(r"pic\.twitter\.com/\S+"),
-    re.compile(r"@\w{2,}"),
-    re.compile(r"https?:"),
-    # author footers such as "Follow him on Twitter and Facebook."
-    re.compile(r"(You can )?[Ff]ollow [^.]{0,60}\bon (Twitter|Facebook)[^.]{0,60}\."),
-]
-
-# --- Source artefacts in the title ------------------------------------------
-TITLE_PATTERNS = [
-    # publisher appended to the headline
-    re.compile(r"\s[-|]\s(The New York Times|Breitbart)\s*$"),
-    # media tags such as [VIDEO] or (IMAGES)
-    re.compile(r"[\[(](VIDEO|WATCH|IMAGES?|TWEETS?|AUDIO|DETAILS)[\])]", re.IGNORECASE),
-]
-
-WHITESPACE = re.compile(r"\s+")
-NON_ALNUM = re.compile(r"[^a-z0-9]+")
-
-
-def strip_artifacts(value: str, patterns: list[re.Pattern]) -> str:
-    """Remove every pattern from a string and normalise whitespace."""
-    for pattern in patterns:
-        value = pattern.sub(" ", value)
-    return WHITESPACE.sub(" ", value).strip()
-
-
-def fingerprint(value: str) -> str:
-    """Hash of the text with case, punctuation and spacing ignored, so that
-    trivially different copies of the same article get the same key."""
-    return hashlib.md5(NON_ALNUM.sub("", value.lower()).encode()).hexdigest()
 
 
 def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, dict]:

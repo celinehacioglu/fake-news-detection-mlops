@@ -1,14 +1,8 @@
 import pandas as pd
 
-from fakenews.data.clean import (
-    TEXT_PATTERNS,
-    TITLE_PATTERNS,
-    clean_frame,
-    fingerprint,
-    split_frame,
-    strip_artifacts,
-)
+from fakenews.data.clean import clean_frame, split_frame
 from fakenews.data.validate import FAKE, REAL
+from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, fingerprint, strip_artifacts
 
 BODY = "The Senate passed a bill on Tuesday after a long debate about the federal budget. " * 4
 

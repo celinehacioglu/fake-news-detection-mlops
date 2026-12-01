@@ -1,4 +1,4 @@
-.PHONY: install ingest validate clean eda lint test
+.PHONY: install ingest validate clean eda train lint test
 
 install:
 	pip install -e ".[dev]"
@@ -14,6 +14,9 @@ clean:
 
 eda:
 	python -m fakenews.analysis.eda
+
+train:
+	python -m fakenews.models.train
 
 lint:
 	ruff check .

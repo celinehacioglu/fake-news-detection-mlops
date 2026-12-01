@@ -12,6 +12,8 @@ __pycache__/
 /models/
 /mlruns/
 /mlartifacts/
+mlflow.db
+/logs/
 
 # Local environment
 .env

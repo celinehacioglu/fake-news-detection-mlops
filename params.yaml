@@ -23,3 +23,25 @@ clean:
 
 eda:
   figure_dir: reports/figures
+
+train:
+  variants: [raw, clean]        # raw = with source artefacts, clean = after the cleaning stage
+  tfidf:
+    max_features: 100000
+    ngram_max: 2
+    min_df: 3
+  models:
+    naive_bayes:
+      alpha: 0.1
+    logistic_regression:
+      C: 10
+    linear_svm:
+      C: 1
+  selection_metric: f1
+  tracking_uri: sqlite:///mlflow.db
+  experiment: fake-news-detection
+  registered_name: fake-news-classifier
+  model_path: models/model.joblib
+  raw_model_path: models/model_raw.joblib
+  metadata_path: models/metadata.json
+  report_path: reports/train_metrics.json

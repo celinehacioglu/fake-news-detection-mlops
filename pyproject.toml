@@ -9,7 +9,9 @@ description = "End-to-end MLOps pipeline for fake news detection"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "joblib>=1.4",
     "matplotlib>=3.9",
+    "mlflow>=3.0",
     "pandas>=2.2",
     "pandera>=0.21",
     "pyarrow>=17.0",

@@ -1,0 +1,31 @@
+{
+  "row_counts": {
+    "raw": 72134,
+    "after_dropping_missing_text": 72095,
+    "after_dropping_short_texts": 69163,
+    "conflicting_label_rows": 0,
+    "after_deduplication": 60839
+  },
+  "splits": {
+    "train": {
+      "rows": 42587,
+      "fake_share": 0.4378
+    },
+    "val": {
+      "rows": 9126,
+      "fake_share": 0.4379
+    },
+    "test": {
+      "rows": 9126,
+      "fake_share": 0.4378
+    }
+  },
+  "reuters_tag_share_before": {
+    "real": 0.6054,
+    "fake": 0.0005
+  },
+  "reuters_tag_share_after": {
+    "real": 0.0,
+    "fake": 0.0
+  }
+}

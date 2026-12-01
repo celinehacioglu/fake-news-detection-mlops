@@ -1,4 +1,4 @@
-.PHONY: install ingest validate lint test
+.PHONY: install ingest validate clean eda lint test
 
 install:
 	pip install -e ".[dev]"
@@ -8,6 +8,12 @@ ingest:
 
 validate:
 	python -m fakenews.data.validate
+
+clean:
+	python -m fakenews.data.clean
+
+eda:
+	python -m fakenews.analysis.eda
 
 lint:
 	ruff check .

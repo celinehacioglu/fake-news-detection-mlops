@@ -46,9 +46,13 @@ def check_label_semantics(df: pd.DataFrame) -> dict[str, float]:
     has_tag = df["text"].fillna("").str.contains("(Reuters)", regex=False)
     share = has_tag.groupby(df["label"]).mean()
     if share[REAL] <= share[FAKE]:
-        raise ValueError(f"Label semantics look inverted: Reuters share by label = {share.to_dict()}")
-    return {"reuters_share_real": round(float(share[REAL]), 4),
-            "reuters_share_fake": round(float(share[FAKE]), 4)}
+        raise ValueError(
+            f"Label semantics look inverted: Reuters share by label = {share.to_dict()}"
+        )
+    return {
+        "reuters_share_real": round(float(share[REAL]), 4),
+        "reuters_share_fake": round(float(share[FAKE]), 4),
+    }
 
 
 def build_report(df: pd.DataFrame) -> dict:
@@ -56,8 +60,10 @@ def build_report(df: pd.DataFrame) -> dict:
     text = df["text"].fillna("")
     return {
         "rows": int(len(df)),
-        "label_counts": {"real": int((df["label"] == REAL).sum()),
-                         "fake": int((df["label"] == FAKE).sum())},
+        "label_counts": {
+            "real": int((df["label"] == REAL).sum()),
+            "fake": int((df["label"] == FAKE).sum()),
+        },
         "missing_title": int(df["title"].isna().sum()),
         "missing_text": int(df["text"].isna().sum()),
         "duplicate_rows": int(df.duplicated(["title", "text", "label"]).sum()),

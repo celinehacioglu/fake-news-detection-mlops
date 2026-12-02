@@ -1,6 +1,6 @@
 import pandas as pd
 
-from fakenews.data.clean import clean_frame, split_frame
+from fakenews.data.clean import assign_split, clean_frame, split_frame
 from fakenews.data.validate import FAKE, REAL
 from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, fingerprint, strip_artifacts
 
@@ -74,9 +74,21 @@ def test_clean_frame_removes_duplicates_short_and_conflicting_rows():
     assert "(Reuters)" in cleaned.loc[0, "text_raw"]
 
 
-def test_split_is_stratified_and_disjoint():
-    df = pd.DataFrame({"text": [f"article {i}" for i in range(200)], "label": [REAL, FAKE] * 100})
+def test_split_is_disjoint_and_close_to_the_requested_sizes():
+    df = pd.DataFrame({"text_raw": [f"Article number {i} about the budget." for i in range(4000)]})
     train, val, test = split_frame(df, val_size=0.15, test_size=0.15, seed=42)
-    assert len(train) == 140 and len(val) == 30 and len(test) == 30
-    assert not set(train["text"]) & set(test["text"])
-    assert train["label"].mean() == 0.5
+    assert len(train) + len(val) + len(test) == 4000
+    assert not set(train["text_raw"]) & set(test["text_raw"])
+    assert not set(val["text_raw"]) & set(test["text_raw"])
+    assert 0.67 < len(train) / 4000 < 0.73
+    assert 0.13 < len(test) / 4000 < 0.17
+
+
+def test_split_of_an_article_does_not_depend_on_the_other_articles():
+    df = pd.DataFrame({"text_raw": [f"Article number {i} about the budget." for i in range(1000)]})
+    _, _, test_full = split_frame(df, val_size=0.15, test_size=0.15, seed=42)
+    _, _, test_half = split_frame(df.iloc[::2], val_size=0.15, test_size=0.15, seed=42)
+    assert set(test_half["text_raw"]) <= set(test_full["text_raw"])
+    assert assign_split("same article", 0.15, 0.15, seed=42) == assign_split(
+        "same article", 0.15, 0.15, seed=42
+    )

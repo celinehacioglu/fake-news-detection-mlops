@@ -5,18 +5,19 @@ The raw corpus contains strings that reveal where an article was published
 no fake articles). A model can reach a very high score by memorising those
 strings without learning anything about the content. This stage removes them,
 drops duplicates so that the same article cannot land in both the training
-and the test set, and writes stratified train/validation/test splits.
+and the test set, and assigns every article to the training, validation or
+test set.
 
 Both versions of each article are kept (``*_raw`` and cleaned), so that the
 effect of the artefacts on model performance can be measured on identical
 splits.
 """
 
+import hashlib
 import json
 import logging
 
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
 from fakenews.config import load_params, resolve
 from fakenews.data.validate import FAKE, REAL, load_raw
@@ -52,18 +53,29 @@ def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, di
     return df[columns].reset_index(drop=True), counts
 
 
+def assign_split(key: str, val_size: float, test_size: float, seed: int) -> str:
+    """Decide the split of one article from a hash of its content.
+
+    The hash turns the key into a stable position between 0 and 1. The same
+    article therefore always lands in the same set, no matter what else
+    changes in the data, which keeps results comparable when cleaning rules
+    are edited or new articles are added.
+    """
+    digest = hashlib.md5(f"{seed}:{key}".encode()).hexdigest()
+    position = int(digest, 16) % 10_000 / 10_000
+    if position < test_size:
+        return "test"
+    if position < test_size + val_size:
+        return "val"
+    return "train"
+
+
 def split_frame(df: pd.DataFrame, val_size: float, test_size: float, seed: int):
-    """Stratified train/validation/test split."""
-    train, holdout = train_test_split(
-        df, test_size=val_size + test_size, stratify=df["label"], random_state=seed
+    """Split into training, validation and test sets by the hash of the raw text."""
+    split = df["text_raw"].map(
+        lambda text: assign_split(fingerprint(text), val_size, test_size, seed)
     )
-    val, test = train_test_split(
-        holdout,
-        test_size=test_size / (val_size + test_size),
-        stratify=holdout["label"],
-        random_state=seed,
-    )
-    return train, val, test
+    return tuple(df[split == name].reset_index(drop=True) for name in ("train", "val", "test"))
 
 
 def reuters_share(df: pd.DataFrame, column: str) -> dict[str, float]:

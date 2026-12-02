@@ -24,6 +24,23 @@ def test_author_footer_is_removed():
     assert "Twitter" not in strip_artifacts(raw, TEXT_PATTERNS)
 
 
+def test_embedded_tweet_residue_is_removed():
+    raw = "Great speech tonight. pic. twitter. He left early. See pic.twitter.com/abc123 for more."
+    assert (
+        strip_artifacts(raw, TEXT_PATTERNS) == "Great speech tonight. He left early. See for more."
+    )
+
+
+def test_author_footer_ending_with_a_colon_is_removed():
+    raw = "The festival was cancelled. Follow Daniel Nussbaum on Twitter:"
+    assert strip_artifacts(raw, TEXT_PATTERNS) == "The festival was cancelled."
+
+
+def test_syndication_marker_is_removed():
+    raw = "He lives in Washington. Read entire story HERE. Another report followed."
+    assert strip_artifacts(raw, TEXT_PATTERNS) == "He lives in Washington. Another report followed."
+
+
 def test_publisher_suffix_and_media_tags_are_removed_from_titles():
     assert strip_artifacts("Budget Deal Reached - The New York Times", TITLE_PATTERNS) == (
         "Budget Deal Reached"

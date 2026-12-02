@@ -24,11 +24,14 @@ TEXT_PATTERNS = [
     re.compile(r"Getty Images"),
     # links, embedded tweets and user handles
     re.compile(r"(https?://|www\.)\S+"),
-    re.compile(r"pic\.twitter\.com/\S+"),
+    # embedded tweets, including the "pic. twitter." residue left by earlier link stripping
+    re.compile(r"pic\.\s?twitter\.(\s?com\S*)?"),
     re.compile(r"@\w{2,}"),
     re.compile(r"https?:"),
-    # author footers such as "Follow him on Twitter and Facebook."
-    re.compile(r"(You can )?[Ff]ollow [^.]{0,60}\bon (Twitter|Facebook)[^.]{0,60}\."),
+    # author footers such as "Follow him on Twitter and Facebook." or "Follow X on Twitter:"
+    re.compile(r"(You can )?[Ff]ollow [^.]{0,60}\bon (Twitter|Facebook)[^.]{0,60}(\.|:|$)"),
+    # syndication markers such as "For entire story: ..." or "Read entire story HERE."
+    re.compile(r"(For|Read)( the)? entire story:?( HERE)?\.?", re.IGNORECASE),
 ]
 
 # --- Source artefacts in the title ------------------------------------------
@@ -50,7 +53,12 @@ def strip_artifacts(value: str, patterns: list[re.Pattern]) -> str:
     return WHITESPACE.sub(" ", value).strip()
 
 
+def normalise(value: str) -> str:
+    """Lowercase and keep only letters and digits."""
+    return NON_ALNUM.sub("", value.lower())
+
+
 def fingerprint(value: str) -> str:
-    """Hash of the text with case, punctuation and spacing ignored, so that
-    trivially different copies of the same article get the same key."""
-    return hashlib.md5(NON_ALNUM.sub("", value.lower()).encode()).hexdigest()
+    """Hash of the normalised text, so that copies of an article that differ
+    only in case, punctuation or spacing get the same key."""
+    return hashlib.md5(normalise(value).encode()).hexdigest()

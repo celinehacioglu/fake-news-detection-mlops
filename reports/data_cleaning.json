@@ -2,22 +2,22 @@
   "row_counts": {
     "raw": 72134,
     "after_dropping_missing_text": 72095,
-    "after_dropping_short_texts": 69163,
+    "after_dropping_short_texts": 69160,
     "conflicting_label_rows": 0,
-    "after_deduplication": 60839
+    "after_deduplication": 60836
   },
   "splits": {
     "train": {
-      "rows": 42587,
-      "fake_share": 0.4378
+      "rows": 42868,
+      "fake_share": 0.4382
     },
     "val": {
-      "rows": 9126,
-      "fake_share": 0.4379
+      "rows": 8840,
+      "fake_share": 0.4324
     },
     "test": {
-      "rows": 9126,
-      "fake_share": 0.4378
+      "rows": 9128,
+      "fake_share": 0.4412
     }
   },
   "reuters_tag_share_before": {

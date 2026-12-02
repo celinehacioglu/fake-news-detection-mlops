@@ -20,8 +20,8 @@ COLORS = {"Real": "#2a78d6", "Fake": "#e34948"}
 # (name, column, regular expression) for artefacts measured in the raw data
 ARTIFACTS = [
     ("(Reuters) tag", "text_raw", r"\(Reuters\)"),
-    ("Publisher in title", "title_raw", r"\s[-|]\s(The New York Times|Breitbart)\s*$"),
-    ("Media tag in title", "title_raw", r"[\[(](VIDEO|WATCH|IMAGES?|TWEETS?)[\])]"),
+    ("Publisher in title", "title_raw", r"\s[-|]\s(?:The New York Times|Breitbart)\s*$"),
+    ("Media tag in title", "title_raw", r"[\[(](?:VIDEO|WATCH|IMAGES?|TWEETS?)[\])]"),
     ("'Featured image' credit", "text_raw", r"Featured image"),
     ("URL", "text_raw", r"https?://|www\."),
     ("Twitter handle", "text_raw", r"@\w{2,}"),

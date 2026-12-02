@@ -12,6 +12,7 @@ from sklearn.metrics import (
 
 def classification_metrics(y_true, y_pred, y_score=None) -> dict[str, float]:
     """Metrics with 'fake' (label 1) as the positive class."""
+    y_pred = np.asarray(y_pred).astype(int)
     metrics = {
         "accuracy": accuracy_score(y_true, y_pred),
         "precision": precision_score(y_true, y_pred, zero_division=0),

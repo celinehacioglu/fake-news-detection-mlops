@@ -1,19 +1,23 @@
-"""Stage 4: train the candidate models, track every run and keep the best one.
+"""Stage 4: train the candidate models, track every run and release the best one.
 
-Each candidate is trained twice, once on the raw text and once on the cleaned
-text, using the same splits. Comparing the two shows how much of the raw score
-comes from source artefacts. Only models trained on cleaned text can be
-selected for deployment.
+Each candidate is trained on two versions of the same split: the raw text and
+the cleaned text. Comparing the two shows how much of the raw score comes from
+source artefacts. Hyperparameters are chosen on the validation split, and only
+models trained on cleaned text can be released.
 """
 
+import itertools
 import json
 import logging
+import platform
 import subprocess
 from datetime import UTC, datetime
 
 import joblib
 import mlflow
 import pandas as pd
+import sklearn
+from mlflow import MlflowClient
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -26,6 +30,18 @@ from fakenews.features import build_input
 from fakenews.models.metrics import classification_metrics
 
 logger = logging.getLogger(__name__)
+
+
+def build_vectorizer(tfidf: dict) -> TfidfVectorizer:
+    """Turn text into TF-IDF features over words and short phrases."""
+    return TfidfVectorizer(
+        lowercase=True,
+        stop_words="english",
+        ngram_range=(1, tfidf["ngram_max"]),
+        min_df=tfidf["min_df"],
+        max_features=tfidf["max_features"],
+        sublinear_tf=True,
+    )
 
 
 def build_classifier(name: str, settings: dict, seed: int):
@@ -43,15 +59,37 @@ def build_classifier(name: str, settings: dict, seed: int):
 
 def build_pipeline(name: str, settings: dict, tfidf: dict, seed: int) -> Pipeline:
     """TF-IDF features followed by a linear classifier."""
-    vectorizer = TfidfVectorizer(
-        lowercase=True,
-        stop_words="english",
-        ngram_range=(1, tfidf["ngram_max"]),
-        min_df=tfidf["min_df"],
-        max_features=tfidf["max_features"],
-        sublinear_tf=True,
+    return Pipeline(
+        [("tfidf", build_vectorizer(tfidf)), ("classifier", build_classifier(name, settings, seed))]
     )
-    return Pipeline([("tfidf", vectorizer), ("classifier", build_classifier(name, settings, seed))])
+
+
+def expand_grid(grid: dict[str, list]) -> list[dict]:
+    """Every combination of the listed values: {"C": [1, 10]} -> [{"C": 1}, {"C": 10}]."""
+    names = list(grid)
+    return [dict(zip(names, values, strict=True)) for values in itertools.product(*grid.values())]
+
+
+def select_best(runs: list[dict], metric: str, tolerance: float, prefer: list[str]) -> dict:
+    """Pick the run to release among the models trained on cleaned text.
+
+    Scores within ``tolerance`` of the best one are treated as a tie, because
+    such differences are smaller than the noise of the validation split. Among
+    tied runs the model type listed first in ``prefer`` wins.
+    """
+    candidates = [run for run in runs if run["variant"] == "clean"]
+    top_score = max(run[metric] for run in candidates)
+    near_best = [run for run in candidates if run[metric] >= top_score - tolerance]
+    return min(near_best, key=lambda run: (prefer.index(run["model"]), -run[metric]))
+
+
+def check_quality_gate(run: dict, metric: str, minimum: float) -> None:
+    """Refuse to release a model that misses the agreed minimum score."""
+    if run[metric] < minimum:
+        raise RuntimeError(
+            f"Quality gate failed: validation {metric} is {run[metric]:.4f}, "
+            f"the minimum for a release is {minimum:.2f}. No model was released."
+        )
 
 
 def git_commit() -> str:
@@ -65,7 +103,7 @@ def git_commit() -> str:
 
 
 def train() -> dict:
-    """Run all experiments and persist the selected model."""
+    """Run all experiments and release the selected model."""
     params = load_params()
     cfg = params["train"]
     seed = params["clean"]["seed"]
@@ -75,62 +113,107 @@ def train() -> dict:
 
     mlflow.set_tracking_uri(cfg["tracking_uri"])
     mlflow.set_experiment(cfg["experiment"])
+    tags = {"git_commit": git_commit(), "data_md5": params["data"]["md5"]}
 
     runs, fitted = [], {}
     for variant in cfg["variants"]:
-        x_train, x_val = build_input(train_df, variant), build_input(val_df, variant)
-        for name, settings in cfg["models"].items():
-            with mlflow.start_run(run_name=f"{name}-{variant}"):
-                pipeline = build_pipeline(name, settings, cfg["tfidf"], seed)
-                pipeline.fit(x_train, train_df["label"])
-                scores = pipeline.predict_proba(x_val)[:, 1]
-                metrics = classification_metrics(val_df["label"], scores >= 0.5, scores)
+        # The text is vectorised once per variant; every candidate reuses the features.
+        vectorizer = build_vectorizer(cfg["tfidf"])
+        x_train = vectorizer.fit_transform(build_input(train_df, variant))
+        x_val = vectorizer.transform(build_input(val_df, variant))
 
-                mlflow.log_params({"model": name, "variant": variant, **settings, **cfg["tfidf"]})
-                mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()})
-                runs.append({"model": name, "variant": variant, **metrics})
-                fitted[(name, variant)] = pipeline
-                logger.info("%-20s %-5s val F1 = %.4f", name, variant, metrics["f1"])
+        for name, grid in cfg["models"].items():
+            for settings in expand_grid(grid):
+                with mlflow.start_run(run_name=f"{name}-{variant}") as run:
+                    classifier = build_classifier(name, settings, seed)
+                    classifier.fit(x_train, train_df["label"])
+                    scores = classifier.predict_proba(x_val)[:, 1]
+                    metrics = classification_metrics(val_df["label"], scores >= 0.5, scores)
 
-    # Model selection: best validation score among models trained on cleaned text.
-    metric = cfg["selection_metric"]
-    best = max((r for r in runs if r["variant"] == "clean"), key=lambda r: r[metric])
-    model = fitted[(best["model"], "clean")]
+                    mlflow.set_tags(tags)
+                    mlflow.log_params(
+                        {"model": name, "variant": variant, **settings, **cfg["tfidf"]}
+                    )
+                    mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()})
+
+                run_id = run.info.run_id
+                runs.append(
+                    {"run_id": run_id, "model": name, "variant": variant, "settings": settings}
+                    | metrics
+                )
+                fitted[run_id] = Pipeline([("tfidf", vectorizer), ("classifier", classifier)])
+                logger.info(
+                    "%-20s %-5s %-16s val F1 = %.4f", name, variant, settings, metrics["f1"]
+                )
+
+    # --- Selection and release -------------------------------------------------
+    selection = cfg["selection"]
+    metric = selection["metric"]
+    best = select_best(runs, metric, selection["tolerance"], selection["prefer"])
+    check_quality_gate(best, metric, cfg["quality_gate"]["min_score"])
+    model = fitted[best["run_id"]]
 
     model_path = resolve(cfg["model_path"])
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, model_path)
-    # The same model trained on raw text is kept for the evaluation stage only.
-    joblib.dump(fitted[(best["model"], "raw")], resolve(cfg["raw_model_path"]))
 
-    metadata = {
-        "model": best["model"],
-        "variant": "clean",
-        "selection_metric": metric,
-        "validation_metrics": {k: v for k, v in best.items() if k not in ("model", "variant")},
-        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "git_commit": git_commit(),
-        "data_md5": params["data"]["md5"],
-        "train_rows": len(train_df),
-    }
-    resolve(cfg["metadata_path"]).write_text(json.dumps(metadata, indent=2) + "\n")
+    # The same model and settings trained on raw text, kept for the evaluation stage only.
+    raw_twin = next(
+        run
+        for run in runs
+        if (run["variant"], run["model"], run["settings"])
+        == ("raw", best["model"], best["settings"])
+    )
+    joblib.dump(fitted[raw_twin["run_id"]], resolve(cfg["raw_model_path"]))
 
-    with mlflow.start_run(run_name="selected-model"):
-        mlflow.log_params({"model": best["model"], "variant": "clean"})
-        mlflow.log_metrics({f"val_{k}": v for k, v in metadata["validation_metrics"].items()})
-        # cloudpickle instead of the default skops format, which takes minutes to
-        # serialise a vocabulary of this size.
-        mlflow.sklearn.log_model(
+    # Register the model in the run that produced it and mark that version as released.
+    with mlflow.start_run(run_id=best["run_id"]):
+        mlflow.set_tag("released", "true")
+        info = mlflow.sklearn.log_model(
             model,
             name="model",
             registered_model_name=cfg["registered_name"],
+            # cloudpickle instead of the default skops format, which takes minutes
+            # to serialise a vocabulary of this size
             serialization_format="cloudpickle",
         )
+    version = int(info.registered_model_version)
+    MlflowClient().set_registered_model_alias(cfg["registered_name"], cfg["release_alias"], version)
 
-    report = {"runs": runs, "selected": {"model": best["model"], "variant": "clean"}}
-    report_path = resolve(cfg["report_path"])
-    report_path.write_text(json.dumps(report, indent=2) + "\n")
-    logger.info("Selected %s, saved to %s", best["model"], model_path)
+    metric_names = [k for k in best if k not in ("run_id", "model", "variant", "settings")]
+    metadata = {
+        "model": best["model"],
+        "settings": best["settings"],
+        "variant": "clean",
+        "selection_metric": metric,
+        "validation_metrics": {k: best[k] for k in metric_names},
+        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "git_commit": tags["git_commit"],
+        "data_md5": tags["data_md5"],
+        "train_rows": len(train_df),
+        "mlflow": {
+            "experiment": cfg["experiment"],
+            "run_id": best["run_id"],
+            "registered_model": cfg["registered_name"],
+            "version": version,
+            "alias": cfg["release_alias"],
+        },
+        "environment": {
+            "python": platform.python_version(),
+            "scikit_learn": sklearn.__version__,
+        },
+    }
+    resolve(cfg["metadata_path"]).write_text(json.dumps(metadata, indent=2) + "\n")
+
+    # Run ids are random, so they are left out of the report that is kept in git.
+    report = {
+        "runs": [{k: v for k, v in run.items() if k != "run_id"} for run in runs],
+        "selected": {"model": best["model"], "settings": best["settings"], "variant": "clean"},
+    }
+    resolve(cfg["report_path"]).write_text(json.dumps(report, indent=2) + "\n")
+    logger.info(
+        "Released %s %s as version %d (%s)", best["model"], best["settings"], version, model_path
+    )
     return report
 
 

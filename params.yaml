@@ -27,20 +27,28 @@ eda:
 train:
   variants: [raw, clean]        # raw = with source artefacts, clean = after the cleaning stage
   tfidf:
-    max_features: 100000
-    ngram_max: 2
-    min_df: 3
+    max_features: 100000        # keeps the model small; the full vocabulary is far larger
+    ngram_max: 2                # single words and two-word phrases ("white house")
+    min_df: 3                   # ignore terms seen in fewer than three articles
+  # Every listed value is tried on the validation split.
   models:
-    naive_bayes:
-      alpha: 0.1
     logistic_regression:
-      C: 10
+      C: [1, 10, 100, 1000]
+    naive_bayes:
+      alpha: [0.001, 0.01, 0.1, 1.0]
     linear_svm:
-      C: 1
-  selection_metric: f1
+      C: [0.01, 0.1, 1, 10]
+  selection:
+    metric: f1
+    tolerance: 0.002            # smaller differences are noise on a 9,000-article split
+    # Among near-ties, prefer the model whose predictions are easiest to explain.
+    prefer: [logistic_regression, naive_bayes, linear_svm]
+  quality_gate:
+    min_score: 0.90             # a model below this validation score is not released
   tracking_uri: sqlite:///mlflow.db
   experiment: fake-news-detection
   registered_name: fake-news-classifier
+  release_alias: production
   model_path: models/model.joblib
   raw_model_path: models/model_raw.joblib
   metadata_path: models/metadata.json

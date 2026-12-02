@@ -1,8 +1,10 @@
-.PHONY: install ingest validate clean eda train lint test
+.PHONY: install ingest validate clean eda train mlflow lint test
 
-install:
-	pip install -e ".[dev]"
+install:             ## exact versions from requirements.txt, then this package
+	pip install -r requirements.txt
+	pip install --no-deps -e .
 
+# --- Pipeline ---------------------------------------------------------------
 ingest:
 	python -m fakenews.data.ingest
 
@@ -18,6 +20,11 @@ eda:
 train:
 	python -m fakenews.models.train
 
+# --- Operations -------------------------------------------------------------
+mlflow:              ## experiment tracking UI on http://localhost:5000
+	mlflow ui --backend-store-uri sqlite:///mlflow.db
+
+# --- Development ------------------------------------------------------------
 lint:
 	ruff check .
 	ruff format --check .

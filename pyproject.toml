@@ -4,25 +4,40 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fakenews"
-version = "0.1.0"
+dynamic = ["version"]   # single source: fakenews.__version__
 description = "End-to-end MLOps pipeline for fake news detection"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
+# Runtime dependencies: everything the API needs to serve the model.
+# Exact versions for every environment are pinned in requirements.txt.
 dependencies = [
+    "fastapi>=0.115",
     "joblib>=1.4",
-    "matplotlib>=3.9",
-    "mlflow>=3.0",
+    "numpy>=2.0",
     "pandas>=2.2",
-    "pandera>=0.21",
-    "pyarrow>=17.0",
     "pyyaml>=6.0",
-    "requests>=2.32",
     "scikit-learn>=1.5",
-    "tqdm>=4.66",
+    "uvicorn>=0.30",
 ]
 
 [project.optional-dependencies]
+# Data pipeline, training, evaluation and monitoring.
+pipeline = [
+    "dvc>=3.50",
+    "matplotlib>=3.9",
+    "mlflow>=3.0",
+    "pandera>=0.21",
+    "pyarrow>=17.0",
+    "requests>=2.32",
+    "tqdm>=4.66",
+]
+# Web interface.
+ui = [
+    "requests>=2.32",
+    "streamlit>=1.40",
+]
 dev = [
+    "httpx2>=2.0",
     "pytest>=8.0",
     "ruff>=0.6",
 ]
@@ -30,9 +45,12 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.dynamic]
+version = {attr = "fakenews.__version__"}
+
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

@@ -73,6 +73,9 @@ external:
     md5: cb8792ca8609d2ec3ee4a3a14acab1d7
     min_text_chars: 20
 
+ablation:
+  report_path: reports/feature_ablation.json
+
 evaluate:
   bootstrap_samples: 1000       # resamples behind the 95% confidence intervals
   cv_folds: 5                   # partitions of the corpus used to measure the spread of the score

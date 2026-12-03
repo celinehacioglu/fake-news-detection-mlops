@@ -53,3 +53,22 @@ train:
   raw_model_path: models/model_raw.joblib
   metadata_path: models/metadata.json
   report_path: reports/train_metrics.json
+
+external:
+  raw_dir: data/external/raw
+  output_dir: data/external
+  # Both datasets are pinned to a fixed revision and verified by checksum.
+  gossipcop:
+    # https://huggingface.co/datasets/Jinyan1/GossipCop (human-written splits only)
+    fake:
+      url: https://huggingface.co/datasets/Jinyan1/GossipCop/resolve/87309e9c05bdd923c3827cf72de369b832d14dbf/data/HF-00000-of-00001-b7ad0013efd98ff4.parquet
+      md5: bdb5de3dd064849195f326d56e4a1102
+    real:
+      url: https://huggingface.co/datasets/Jinyan1/GossipCop/resolve/87309e9c05bdd923c3827cf72de369b832d14dbf/data/HR-00000-of-00001-043a35ac2a425b62.parquet
+      md5: fe540a49090e93423000361942259695
+    min_text_chars: 200
+  liar2:
+    # https://huggingface.co/datasets/chengxuphd/liar2 (test split)
+    url: https://huggingface.co/datasets/chengxuphd/liar2/resolve/12ad1a68e4256d0fab1701396e18873393cdc248/test.csv
+    md5: cb8792ca8609d2ec3ee4a3a14acab1d7
+    min_text_chars: 20

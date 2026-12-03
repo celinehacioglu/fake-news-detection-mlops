@@ -30,30 +30,41 @@ def download(url: str, destination: Path) -> None:
     with requests.get(url, stream=True, timeout=60) as response:
         response.raise_for_status()
         total = int(response.headers.get("content-length", 0))
-        with open(tmp, "wb") as f, tqdm(total=total, unit="B", unit_scale=True) as bar:
+        # disable=None hides the progress bar when the output is not a terminal (logs, CI)
+        with (
+            open(tmp, "wb") as f,
+            tqdm(total=total, unit="B", unit_scale=True, disable=None) as bar,
+        ):
             for chunk in response.iter_content(chunk_size=CHUNK_SIZE):
                 f.write(chunk)
                 bar.update(len(chunk))
     tmp.replace(destination)
 
 
-def ingest() -> Path:
-    """Download the dataset unless a verified copy already exists."""
-    cfg = load_params()["data"]
-    raw_path = resolve(cfg["raw_path"])
+def fetch_verified(url: str, destination: Path, md5: str) -> Path:
+    """Download a file unless a verified copy already exists, then check it
+    against the expected checksum. Every file the pipeline downloads goes
+    through this function, so a changed or corrupted source stops the run."""
+    if destination.exists() and md5sum(destination) == md5:
+        logger.info("Verified copy already present at %s, skipping download", destination)
+        return destination
 
-    if raw_path.exists() and md5sum(raw_path) == cfg["md5"]:
-        logger.info("Verified copy already present at %s, skipping download", raw_path)
-        return raw_path
+    logger.info("Downloading %s", url)
+    download(url, destination)
 
-    logger.info("Downloading %s", cfg["url"])
-    download(cfg["url"], raw_path)
-
-    checksum = md5sum(raw_path)
-    if checksum != cfg["md5"]:
-        raise ValueError(f"Checksum mismatch: expected {cfg['md5']}, got {checksum}")
+    checksum = md5sum(destination)
+    if checksum != md5:
+        raise ValueError(
+            f"Checksum mismatch for {destination.name}: expected {md5}, got {checksum}"
+        )
     logger.info("Download verified (md5 %s)", checksum)
-    return raw_path
+    return destination
+
+
+def ingest() -> Path:
+    """Fetch the raw training corpus."""
+    cfg = load_params()["data"]
+    return fetch_verified(cfg["url"], resolve(cfg["raw_path"]), cfg["md5"])
 
 
 if __name__ == "__main__":

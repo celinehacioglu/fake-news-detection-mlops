@@ -1,0 +1,491 @@
+{
+  "test": {
+    "released_model": {
+      "accuracy": 0.9442,
+      "precision": 0.9371,
+      "recall": 0.9364,
+      "f1": 0.9368,
+      "macro_f1": 0.9435,
+      "roc_auc": 0.9862,
+      "ci95": {
+        "accuracy": [
+          0.9397,
+          0.9491
+        ],
+        "f1": [
+          0.9312,
+          0.9423
+        ],
+        "roc_auc": [
+          0.9843,
+          0.9879
+        ]
+      },
+      "review_coverage": {
+        "top_10%": 0.2267,
+        "top_20%": 0.4524,
+        "top_30%": 0.6727,
+        "top_40%": 0.8739,
+        "top_50%": 0.9784
+      },
+      "mean_fake_probability": 0.4413
+    },
+    "raw_model_on_raw_text": {
+      "accuracy": 0.9658,
+      "precision": 0.9636,
+      "recall": 0.9588,
+      "f1": 0.9612,
+      "macro_f1": 0.9653,
+      "roc_auc": 0.9946,
+      "ci95": {
+        "accuracy": [
+          0.9618,
+          0.9695
+        ],
+        "f1": [
+          0.9565,
+          0.9652
+        ],
+        "roc_auc": [
+          0.9936,
+          0.9955
+        ]
+      },
+      "review_coverage": {
+        "top_10%": 0.2267,
+        "top_20%": 0.4532,
+        "top_30%": 0.6784,
+        "top_40%": 0.8942,
+        "top_50%": 0.9926
+      },
+      "mean_fake_probability": 0.4392
+    },
+    "raw_model_on_clean_text": {
+      "accuracy": 0.9266,
+      "precision": 0.9152,
+      "recall": 0.9188,
+      "f1": 0.917,
+      "macro_f1": 0.9256,
+      "roc_auc": 0.9782,
+      "ci95": {
+        "accuracy": [
+          0.9212,
+          0.9321
+        ],
+        "f1": [
+          0.9107,
+          0.9231
+        ],
+        "roc_auc": [
+          0.9757,
+          0.9806
+        ]
+      },
+      "review_coverage": {
+        "top_10%": 0.2265,
+        "top_20%": 0.4502,
+        "top_30%": 0.6672,
+        "top_40%": 0.8612,
+        "top_50%": 0.9645
+      },
+      "mean_fake_probability": 0.4462
+    },
+    "reuters_rule_on_raw_text": {
+      "accuracy": 0.7755,
+      "precision": 0.6629,
+      "recall": 0.9995,
+      "f1": 0.7971,
+      "macro_f1": 0.773
+    },
+    "majority_baseline": {
+      "accuracy": 0.5588,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "macro_f1": 0.3585
+    }
+  },
+  "confusion_matrix": {
+    "real_as_real": 4848,
+    "real_as_fake": 253,
+    "fake_as_real": 256,
+    "fake_as_fake": 3771
+  },
+  "cross_validation": {
+    "folds": 5,
+    "rows": 60836,
+    "accuracy": {
+      "mean": 0.9453,
+      "std": 0.0017,
+      "min": 0.9435,
+      "max": 0.9472,
+      "values": [
+        0.9435,
+        0.9471,
+        0.9448,
+        0.9472,
+        0.944
+      ]
+    },
+    "f1": {
+      "mean": 0.9375,
+      "std": 0.0019,
+      "min": 0.9353,
+      "max": 0.9396,
+      "values": [
+        0.9353,
+        0.9394,
+        0.9369,
+        0.9396,
+        0.9361
+      ]
+    },
+    "roc_auc": {
+      "mean": 0.9875,
+      "std": 0.0011,
+      "min": 0.9859,
+      "max": 0.9889,
+      "values": [
+        0.9872,
+        0.9889,
+        0.9859,
+        0.9876,
+        0.9877
+      ]
+    }
+  },
+  "by_article_length": {
+    "under_150": {
+      "rows": 1284,
+      "accuracy": 0.9611
+    },
+    "150_to_500": {
+      "rows": 4317,
+      "accuracy": 0.943
+    },
+    "over_500": {
+      "rows": 3527,
+      "accuracy": 0.9396
+    }
+  },
+  "real_news_by_publisher": {
+    "reuters": {
+      "rows": 3054,
+      "accuracy": 0.9898
+    },
+    "new_york_times": {
+      "rows": 931,
+      "accuracy": 0.9871
+    },
+    "breitbart": {
+      "rows": 366,
+      "accuracy": 0.7842
+    },
+    "other": {
+      "rows": 750,
+      "accuracy": 0.8253
+    }
+  },
+  "near_duplicate_check": {
+    "near_duplicates": 299,
+    "share_of_test": 0.0328,
+    "accuracy_all": 0.9442,
+    "accuracy_without_near_duplicates": 0.943
+  },
+  "confident_errors": {
+    "real_flagged_as_fake": [
+      {
+        "title": "WATCH: Students Support Religious Freedom for Muslims, Not Christians - Breitbart",
+        "fake_probability": 0.9999
+      },
+      {
+        "title": "Self-proclaimed \u201cgenius\u201d reaches new highs in stupidity: Trump puts his incompetence on full display",
+        "fake_probability": 0.9999
+      },
+      {
+        "title": "The Oregon militia standoff, explained",
+        "fake_probability": 0.9998
+      },
+      {
+        "title": "Judicial Watch: Huma Abedin Emails Show Favors for Clinton Foundation Donors",
+        "fake_probability": 0.9997
+      },
+      {
+        "title": "Woman Claims Nail Salon Posted Sign Saying Fat Clients Must Pay More - Breitbart",
+        "fake_probability": 0.9987
+      }
+    ],
+    "fake_accepted_as_real": [
+      {
+        "title": " Milo Goes Down In Flames As His Career At Breitbart Comes To A HUMILIATING End (DETAILS)",
+        "fake_probability": 0.0001
+      },
+      {
+        "title": "PRESIDENT TRUMP Turns C-PAC Into T-PAC: \u201cEra of empty talk is over\u2026I\u2019m Not Representing the Globe; I\u2019m Representing Your",
+        "fake_probability": 0.0002
+      },
+      {
+        "title": "MEET CONSERVATIVE MUSLIM Steve Bannon Hired For Key Position At Breitbart: Only Thing Left Knows Are \u201cSmears, lies, hate",
+        "fake_probability": 0.0004
+      },
+      {
+        "title": "D.C. MARCHING BANDS NOT SHOWING For Inauguration\u2026It\u2019s OK, There\u2019s A Better Solution!",
+        "fake_probability": 0.0009
+      },
+      {
+        "title": "BREAKING: Activist Appeals Court Rules Against Trump\u2026Trump Comes Out Swinging\u2026Tweets Awesome Reply",
+        "fake_probability": 0.0015
+      }
+    ]
+  },
+  "external": {
+    "gossipcop": {
+      "rows": 10797,
+      "fake_share": 0.3233,
+      "model": {
+        "accuracy": 0.513,
+        "precision": 0.3784,
+        "recall": 0.7875,
+        "f1": 0.5112,
+        "macro_f1": 0.513,
+        "roc_auc": 0.6399,
+        "ci95": {
+          "accuracy": [
+            0.5037,
+            0.5225
+          ],
+          "f1": [
+            0.4998,
+            0.5232
+          ],
+          "roc_auc": [
+            0.6296,
+            0.6514
+          ]
+        },
+        "review_coverage": {
+          "top_10%": 0.1638,
+          "top_20%": 0.3059,
+          "top_30%": 0.4337,
+          "top_40%": 0.5417,
+          "top_50%": 0.6405
+        },
+        "mean_fake_probability": 0.6558
+      },
+      "majority_baseline": {
+        "accuracy": 0.6767,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "macro_f1": 0.4036
+      }
+    },
+    "liar2": {
+      "rows": 2296,
+      "fake_share": 0.5762,
+      "model": {
+        "accuracy": 0.581,
+        "precision": 0.5975,
+        "recall": 0.836,
+        "f1": 0.6969,
+        "macro_f1": 0.5092,
+        "roc_auc": 0.5915,
+        "ci95": {
+          "accuracy": [
+            0.5605,
+            0.6015
+          ],
+          "f1": [
+            0.6781,
+            0.7158
+          ],
+          "roc_auc": [
+            0.5696,
+            0.6159
+          ]
+        },
+        "review_coverage": {
+          "top_10%": 0.1293,
+          "top_20%": 0.2404,
+          "top_30%": 0.3553,
+          "top_40%": 0.4588,
+          "top_50%": 0.5586
+        },
+        "mean_fake_probability": 0.7582
+      },
+      "majority_baseline": {
+        "accuracy": 0.5762,
+        "precision": 0.5762,
+        "recall": 1.0,
+        "f1": 0.7311,
+        "macro_f1": 0.3656
+      }
+    }
+  },
+  "top_terms": {
+    "real": [
+      [
+        "president donald",
+        -46.315
+      ],
+      [
+        "said",
+        -39.685
+      ],
+      [
+        "breitbart",
+        -26.588
+      ],
+      [
+        "thursday",
+        -25.763
+      ],
+      [
+        "2017",
+        -23.703
+      ],
+      [
+        "friday",
+        -21.471
+      ],
+      [
+        "wednesday",
+        -20.27
+      ],
+      [
+        "tuesday",
+        -19.907
+      ],
+      [
+        "monday",
+        -18.125
+      ],
+      [
+        "ms",
+        -17.378
+      ],
+      [
+        "milo",
+        -16.688
+      ],
+      [
+        "islamic state",
+        -15.465
+      ],
+      [
+        "saturday",
+        -15.09
+      ],
+      [
+        "said statement",
+        -14.935
+      ],
+      [
+        "president",
+        -14.772
+      ],
+      [
+        "reuters",
+        -14.752
+      ],
+      [
+        "breitbart texas",
+        -14.751
+      ],
+      [
+        "breitbart news",
+        -14.46
+      ],
+      [
+        "told reuters",
+        -14.333
+      ],
+      [
+        "sunday",
+        -14.053
+      ]
+    ],
+    "fake": [
+      [
+        "october",
+        29.744
+      ],
+      [
+        "breaking",
+        27.611
+      ],
+      [
+        "watch",
+        27.424
+      ],
+      [
+        "just",
+        23.314
+      ],
+      [
+        "anti",
+        22.806
+      ],
+      [
+        "2016",
+        21.713
+      ],
+      [
+        "hillary",
+        20.295
+      ],
+      [
+        "november",
+        19.267
+      ],
+      [
+        "year old",
+        17.839
+      ],
+      [
+        "obama",
+        17.483
+      ],
+      [
+        "november 2016",
+        16.539
+      ],
+      [
+        "source",
+        16.183
+      ],
+      [
+        "gop",
+        14.937
+      ],
+      [
+        "today",
+        14.837
+      ],
+      [
+        "trump",
+        14.652
+      ],
+      [
+        "president trump",
+        14.589
+      ],
+      [
+        "wow",
+        14.155
+      ],
+      [
+        "non",
+        13.601
+      ],
+      [
+        "rt",
+        13.254
+      ],
+      [
+        "massive",
+        12.821
+      ]
+    ]
+  }
+}

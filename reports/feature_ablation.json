@@ -1,0 +1,44 @@
+{
+  "model": "logistic_regression",
+  "settings": {
+    "C": 100
+  },
+  "variants": {
+    "as_configured": {
+      "f1": 0.9363,
+      "accuracy": 0.9446,
+      "roc_auc": 0.987,
+      "features": 100000
+    },
+    "single_words_only": {
+      "f1": 0.9199,
+      "accuracy": 0.93,
+      "roc_auc": 0.9806,
+      "features": 68628
+    },
+    "vocabulary_50k": {
+      "f1": 0.9337,
+      "accuracy": 0.9423,
+      "roc_auc": 0.986,
+      "features": 50000
+    },
+    "vocabulary_200k": {
+      "f1": 0.9387,
+      "accuracy": 0.9467,
+      "roc_auc": 0.9877,
+      "features": 200000
+    },
+    "stop_words_kept": {
+      "f1": 0.9391,
+      "accuracy": 0.9467,
+      "roc_auc": 0.9886,
+      "features": 100000
+    },
+    "raw_term_counts": {
+      "f1": 0.9305,
+      "accuracy": 0.9395,
+      "roc_auc": 0.984,
+      "features": 100000
+    }
+  }
+}

@@ -1,10 +1,41 @@
 # Fake News Detection: an End-to-End MLOps Pipeline
 
+[![CI](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml)
+
 A reproducible machine learning system that scores English news articles as real or fake:
 from raw data to a served, explained and monitored model.
 
 > Work in progress. The system is being built stage by stage; this page describes what is
 > available so far.
+
+## The business problem
+
+Platforms and newsrooms receive far more articles than their fact-checkers can read. This
+project builds a triage tool for such a team. It ranks incoming articles by how strongly
+their wording resembles known unreliable sources, so that reviewers read the most suspicious
+ones first, and it shows which words produced each score.
+
+It is decision support, not an automatic verdict. A false alarm costs reviewer time and, if
+acted on without review, penalises a publisher unfairly; a miss lets a fake article through.
+The evaluation below shows where the scores can be trusted and where they cannot, and the
+system is built to make that boundary visible.
+
+## Key results
+
+| Question | Result |
+|---|---|
+| How good is the model on held-out articles from the same sources? | Accuracy 0.944 (95% CI 0.940 to 0.949), ROC-AUC 0.986. Across five cross-validation folds: 0.945 ± 0.002 |
+| What is that worth to a review team? | Of the 20% of articles with the highest scores, 99.8% are fake. Reading the top 40% finds 87% of all fake articles; reading in random order would find 40% |
+| How much of a raw-text score comes from shortcuts in the data? | A model trained on uncleaned text scores 0.966, and a single rule ("contains *(Reuters)* means real") already reaches 0.776 |
+| Does it work on celebrity news (GossipCop)? | No. Accuracy 0.513, below the 0.677 of always answering "real". ROC-AUC 0.640 |
+| Does it work on short political claims (LIAR2)? | No. ROC-AUC 0.592, close to chance |
+
+The model works on news that resembles its training data and fails on news that does not. It
+learns the writing style of the sources in the corpus, not truthfulness. The recommendation
+that follows: suitable for a supervised pilot on the kind of news it was trained on, not for
+other domains and not for automated decisions.
+
+![Generalisation to unseen sources](reports/figures/generalisation.png)
 
 ## Dataset
 
@@ -20,9 +51,15 @@ verifies it against the published MD5 checksum.
 Label convention used here: `0 = real`, `1 = fake`. The dataset card states the opposite,
 but the data contradict it; the validation stage checks this on every run.
 
+Two further datasets are used only to test generalisation, never for training:
+[GossipCop](https://huggingface.co/datasets/Jinyan1/GossipCop) (Shu et al., 2020; Su et al.,
+2023) and [LIAR2](https://huggingface.co/datasets/chengxuphd/liar2) (Xu and Kechadi, 2024).
+Fields, lineage and assumptions are documented in [docs/DATA.md](docs/DATA.md).
+
 ## Getting started
 
-Requires Python 3.12. Exact package versions are pinned in `requirements.txt`.
+Requires Python 3.12. Exact package versions are pinned in `requirements.txt`. The full
+pipeline takes about 10 minutes on a laptop and needs about 6 GB of memory.
 
 ```bash
 git clone https://github.com/celinehacioglu/fake-news-detection-mlops.git
@@ -32,18 +69,15 @@ source .venv/bin/activate
 make install
 ```
 
-### Run the stages
+### 1. Run the pipeline
 
 ```bash
-make ingest          # download the dataset and verify its checksum
-make validate        # check schema, size, balance and label direction
-make clean           # remove artefacts and duplicates, split the data
-make eda             # write descriptive figures
-make train           # run the experiments and release the best model
-make mlflow          # experiment tracking UI at http://localhost:5000
+make pipeline        # dvc repro: download, validate, clean, train, evaluate
 ```
 
-Results are written to `reports/`.
+Results are written to `reports/`. Single stages can be run with `make ingest`,
+`make validate`, `make clean`, `make eda`, `make train`, `make external` and `make evaluate`.
+`make mlflow` opens the experiment tracking UI at http://localhost:5000.
 
 ## Pipeline stages
 
@@ -54,6 +88,9 @@ Results are written to `reports/`.
 | `clean` | Removes source artefacts, short texts and duplicates; assigns each article to a split by a hash of its text (70/15/15) | `data/processed/`, `reports/data_cleaning.json` |
 | `eda` | Descriptive figures | `reports/figures/eda_*.png` |
 | `train` | Tries four settings each of logistic regression, Naive Bayes and a linear SVM on raw and on cleaned text; releases the best cleaned-text model if it passes the quality gate | `models/`, `reports/train_metrics.json` |
+| `ablation` | Changes one feature setting at a time to justify the configuration | `reports/feature_ablation.json` |
+| `external` | Downloads and prepares the two external test sets | `data/external/` |
+| `evaluate` | Test metrics with confidence intervals, cross-validation, results by publisher, external tests, explanations | `reports/evaluation.json`, figures |
 
 ### Why the cleaning stage matters
 
@@ -83,27 +120,61 @@ splits, and ties go to logistic regression: its predictions break down exactly i
 contributions of single terms. A model is released only if its validation F1 is at least
 0.90.
 
+## Design decisions and their evidence
+
+| Decision | Alternative considered | Evidence |
+|---|---|---|
+| Remove source artefacts before training | Train on the text as published | Raw-text accuracy 0.966 owes part of its score to artefacts: the same model drops to 0.927 once they are removed from the test articles, and one rule on "(Reuters)" reaches 0.776 |
+| Drop duplicates before splitting | Split first | 8,456 exact duplicate rows would otherwise sit in both training and test data |
+| Split by content hash | Random shuffle | A change of three rows reshuffled every split and moved validation F1 by more than a point |
+| Words and two-word phrases | Single words only | Validation F1 0.936 against 0.920 |
+| 100,000 features | 50,000 or 200,000 | 0.936 against 0.934 and 0.939. Differences of this size are within the spread between cross-validation folds; 100,000 keeps the model at 4.9 MB |
+| Sublinear term frequency | Raw term counts | 0.936 against 0.931 |
+| Remove stop words | Keep them | 0.936 against 0.939: again within the spread between folds, and without stop words the explanations are not filled with "the" and "of" |
+| Logistic regression | Linear SVM, Naive Bayes | Best or tied validation F1; exact per-term explanations; probabilities without a calibration step |
+| Linear model on TF-IDF | Fine-tuned transformer | Explainable term by term, trains in under a minute on a laptop CPU, and the model file is 4.9 MB. Left as future work, with the caveat that a stronger model can also learn the shortcuts better |
+
+The ablation figures are in `reports/feature_ablation.json`.
+
 ## Documentation
 
 | Document | Content |
 |---|---|
+| [MODEL_CARD.md](MODEL_CARD.md) | Intended use, training data, performance by segment, limitations, ethical considerations |
+| [docs/DATA.md](docs/DATA.md) | Data dictionary, lineage of every file, dated assumptions |
 | [CHANGELOG.md](CHANGELOG.md) | Every change to data, features and model, with its effect on the metric |
+
+## Limitations
+
+- The model recognises style and source, not facts. It cannot verify a claim.
+- The training data cover US politics from roughly 2015 to 2018 and are almost entirely in
+  English.
+- Labels in the corpus are assigned per publisher, not per article.
+- Genuine articles from some publishers are flagged far more often than others
+  (see the model card).
+- Removing known artefacts does not remove every shortcut: outlet names inside sentences
+  ("told Reuters", "Breitbart News") are still among the strongest indicators of real news.
+  The external tests show how much dataset-specific signal remains.
 
 ## Project structure
 
 ```
 ├── params.yaml              # all pipeline parameters
+├── dvc.yaml / dvc.lock      # pipeline definition and recorded state
 ├── requirements.txt         # pinned versions of every dependency
+├── MODEL_CARD.md            # what the model is for and where it fails
 ├── CHANGELOG.md             # changes and their effect on the metric
+├── docs/                    # data documentation
 ├── src/fakenews/
 │   ├── config.py            # parameter loading
 │   ├── text.py              # cleaning rules
 │   ├── features.py          # model input construction
-│   ├── data/                # ingest, validate, clean
-│   ├── analysis/            # exploratory figures
-│   └── models/              # train, metrics
+│   ├── data/                # ingest, validate, clean, external
+│   ├── analysis/            # exploratory figures, feature ablation
+│   └── models/              # train, evaluate, explain, metrics
 ├── tests/                   # unit tests
-└── reports/                 # metrics and figures produced by the stages
+├── reports/                 # metrics and figures produced by the pipeline
+└── .github/workflows/       # continuous integration
 ```
 
 ## Development
@@ -115,6 +186,16 @@ make test   # pytest
 
 ## References
 
+- Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E.,
+  Raji, I.D. and Gebru, T. (2019) 'Model cards for model reporting', *Proceedings of the
+  Conference on Fairness, Accountability, and Transparency (FAT\* '19)*, pp. 220-229.
+- Shu, K., Mahudeswaran, D., Wang, S., Lee, D. and Liu, H. (2020) 'FakeNewsNet: A data
+  repository with news content, social context, and spatiotemporal information for studying
+  fake news on social media', *Big Data*, 8(3), pp. 171-188.
+- Su, J., Zhuo, T.Y., Mansurov, J., Wang, D. and Nakov, P. (2023) 'Fake news detectors are
+  biased against texts generated by large language models', *arXiv preprint* arXiv:2309.08674.
 - Verma, P.K., Agrawal, P., Amorim, I. and Prodan, R. (2021) 'WELFake: Word embedding over
   linguistic features for fake news detection', *IEEE Transactions on Computational Social
   Systems*, 8(4), pp. 881-893.
+- Xu, C. and Kechadi, M-T. (2024) 'An enhanced fake news detection system with fuzzy deep
+  learning', *IEEE Access*, 12, pp. 88006-88021.

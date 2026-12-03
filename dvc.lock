@@ -1,0 +1,357 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m fakenews.data.ingest
+    deps:
+    - path: src/fakenews/data/ingest.py
+      hash: md5
+      md5: 25aad9cf5e540038dce94235ab18dc0c
+      size: 2563
+    params:
+      params.yaml:
+        data:
+          url: 
+            https://zenodo.org/api/records/4561253/files/WELFake_Dataset.csv/content
+          md5: 73c9675a4b3d09f86a6933d0b8d7d908
+          raw_path: data/raw/WELFake_Dataset.csv
+    outs:
+    - path: data/raw/WELFake_Dataset.csv
+      hash: md5
+      md5: 73c9675a4b3d09f86a6933d0b8d7d908
+      size: 245086152
+  validate:
+    cmd: python -m fakenews.data.validate
+    deps:
+    - path: data/raw/WELFake_Dataset.csv
+      hash: md5
+      md5: 73c9675a4b3d09f86a6933d0b8d7d908
+      size: 245086152
+    - path: src/fakenews/data/validate.py
+      hash: md5
+      md5: 604aa83c6f7df56f78dd546ad56d0ed1
+      size: 3613
+    params:
+      params.yaml:
+        validation:
+          expected_rows: 72134
+          min_class_share: 0.4
+          report_path: reports/data_validation.json
+    outs:
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 1fa5a1ee9456035887b2c3a1e510ac8d
+      size: 308
+  clean:
+    cmd: python -m fakenews.data.clean
+    deps:
+    - path: data/raw/WELFake_Dataset.csv
+      hash: md5
+      md5: 73c9675a4b3d09f86a6933d0b8d7d908
+      size: 245086152
+    - path: reports/data_validation.json
+      hash: md5
+      md5: 1fa5a1ee9456035887b2c3a1e510ac8d
+      size: 308
+    - path: src/fakenews/data/clean.py
+      hash: md5
+      md5: 25325b6499c175fb3d913cf11433b426
+      size: 5049
+    - path: src/fakenews/text.py
+      hash: md5
+      md5: 203ec9176965080c3ed4597803b15325
+      size: 2709
+    params:
+      params.yaml:
+        clean:
+          min_text_chars: 200
+          val_size: 0.15
+          test_size: 0.15
+          seed: 42
+          output_dir: data/processed
+          report_path: reports/data_cleaning.json
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: reports/data_cleaning.json
+      hash: md5
+      md5: 7f832a4757015a15f2abf8a98acb1cb3
+      size: 561
+  eda:
+    cmd: python -m fakenews.analysis.eda
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: src/fakenews/analysis/eda.py
+      hash: md5
+      md5: d7084f2f1fe3fc81a22d524644b072ce
+      size: 4526
+    params:
+      params.yaml:
+        eda:
+          figure_dir: reports/figures
+    outs:
+    - path: reports/figures/eda_overview.png
+      hash: md5
+      md5: a529bacb35bad13cf53ca68bdffe8b46
+      size: 41771
+    - path: reports/figures/eda_source_artifacts.png
+      hash: md5
+      md5: 81e9afb51282a2eec0b293d8a6600f1d
+      size: 33778
+    - path: reports/figures/eda_top_terms.png
+      hash: md5
+      md5: 884f7d630759793e9f7b84705fc9999f
+      size: 76277
+  train:
+    cmd: python -m fakenews.models.train
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: src/fakenews/features.py
+      hash: md5
+      md5: aee249cd611006155b3c27de729bd0c1
+      size: 798
+    - path: src/fakenews/models/metrics.py
+      hash: md5
+      md5: c7d4b81a018e0da30627da158f8d190b
+      size: 939
+    - path: src/fakenews/models/train.py
+      hash: md5
+      md5: 5bae893ea0d19bae7cbad0026b318de4
+      size: 9107
+    params:
+      params.yaml:
+        train:
+          variants:
+          - raw
+          - clean
+          tfidf:
+            max_features: 100000
+            ngram_max: 2
+            min_df: 3
+          models:
+            logistic_regression:
+              C:
+              - 1
+              - 10
+              - 100
+              - 1000
+            naive_bayes:
+              alpha:
+              - 0.001
+              - 0.01
+              - 0.1
+              - 1.0
+            linear_svm:
+              C:
+              - 0.01
+              - 0.1
+              - 1
+              - 10
+          selection:
+            metric: f1
+            tolerance: 0.002
+            prefer:
+            - logistic_regression
+            - naive_bayes
+            - linear_svm
+          quality_gate:
+            min_score: 0.9
+          tracking_uri: sqlite:///mlflow.db
+          experiment: fake-news-detection
+          registered_name: fake-news-classifier
+          release_alias: production
+          model_path: models/model.joblib
+          raw_model_path: models/model_raw.joblib
+          metadata_path: models/metadata.json
+          report_path: reports/train_metrics.json
+    outs:
+    - path: models/metadata.json
+      hash: md5
+      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      size: 710
+    - path: models/model.joblib
+      hash: md5
+      md5: a34c2f18e905cf4fefd2713b44950441
+      size: 4926804
+    - path: models/model_raw.joblib
+      hash: md5
+      md5: 4479af94fd5756ed3c5e6174ef160b89
+      size: 4927924
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: bd9580ac04f8440154c6bafee19d7ba2
+      size: 6476
+  external:
+    cmd: python -m fakenews.data.external
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: src/fakenews/data/external.py
+      hash: md5
+      md5: cdbd443a1f43f27151f8e1d8243b72de
+      size: 3548
+    - path: src/fakenews/data/ingest.py
+      hash: md5
+      md5: 25aad9cf5e540038dce94235ab18dc0c
+      size: 2563
+    - path: src/fakenews/text.py
+      hash: md5
+      md5: 203ec9176965080c3ed4597803b15325
+      size: 2709
+    params:
+      params.yaml:
+        external:
+          raw_dir: data/external/raw
+          output_dir: data/external
+          gossipcop:
+            fake:
+              url: 
+                https://huggingface.co/datasets/Jinyan1/GossipCop/resolve/87309e9c05bdd923c3827cf72de369b832d14dbf/data/HF-00000-of-00001-b7ad0013efd98ff4.parquet
+              md5: bdb5de3dd064849195f326d56e4a1102
+            real:
+              url: 
+                https://huggingface.co/datasets/Jinyan1/GossipCop/resolve/87309e9c05bdd923c3827cf72de369b832d14dbf/data/HR-00000-of-00001-043a35ac2a425b62.parquet
+              md5: fe540a49090e93423000361942259695
+            min_text_chars: 200
+          liar2:
+            url: 
+              https://huggingface.co/datasets/chengxuphd/liar2/resolve/12ad1a68e4256d0fab1701396e18873393cdc248/test.csv
+            md5: cb8792ca8609d2ec3ee4a3a14acab1d7
+            min_text_chars: 20
+    outs:
+    - path: data/external
+      hash: md5
+      md5: bfebafc06efd6989c7e38a5f3d92bf50.dir
+      size: 48025966
+      nfiles: 5
+  evaluate:
+    cmd: python -m fakenews.models.evaluate
+    deps:
+    - path: data/external
+      hash: md5
+      md5: bfebafc06efd6989c7e38a5f3d92bf50.dir
+      size: 48025966
+      nfiles: 5
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: models/metadata.json
+      hash: md5
+      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      size: 710
+    - path: models/model.joblib
+      hash: md5
+      md5: a34c2f18e905cf4fefd2713b44950441
+      size: 4926804
+    - path: models/model_raw.joblib
+      hash: md5
+      md5: 4479af94fd5756ed3c5e6174ef160b89
+      size: 4927924
+    - path: src/fakenews/features.py
+      hash: md5
+      md5: aee249cd611006155b3c27de729bd0c1
+      size: 798
+    - path: src/fakenews/models/evaluate.py
+      hash: md5
+      md5: a5c738cf8bafa38910c581fe82139a65
+      size: 16325
+    - path: src/fakenews/models/explain.py
+      hash: md5
+      md5: 08a1c18485029f5854383a9a3bbf762b
+      size: 2437
+    - path: src/fakenews/models/metrics.py
+      hash: md5
+      md5: c7d4b81a018e0da30627da158f8d190b
+      size: 939
+    - path: src/fakenews/models/train.py
+      hash: md5
+      md5: 5bae893ea0d19bae7cbad0026b318de4
+      size: 9107
+    - path: src/fakenews/text.py
+      hash: md5
+      md5: 203ec9176965080c3ed4597803b15325
+      size: 2709
+    params:
+      params.yaml:
+        evaluate:
+          bootstrap_samples: 1000
+          cv_folds: 5
+          report_path: reports/evaluation.json
+          figure_dir: reports/figures
+        train.tfidf:
+          max_features: 100000
+          ngram_max: 2
+          min_df: 3
+    outs:
+    - path: reports/evaluation.json
+      hash: md5
+      md5: 1340de24413617cc518db75d4f562518
+      size: 9431
+    - path: reports/figures/confusion_matrix.png
+      hash: md5
+      md5: f06df204570c0c9ab83397be0da252e3
+      size: 20832
+    - path: reports/figures/generalisation.png
+      hash: md5
+      md5: fbb46b0dcbca6fc6bf93bdd9af5c9f5b
+      size: 34634
+    - path: reports/figures/model_top_terms.png
+      hash: md5
+      md5: 2d5bd7eed3931f95091b70999e3359b3
+      size: 74988
+  ablation:
+    cmd: python -m fakenews.analysis.ablation
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: models/metadata.json
+      hash: md5
+      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      size: 710
+    - path: src/fakenews/analysis/ablation.py
+      hash: md5
+      md5: 9f968a3b1b0e1726a377dbc6227646e2
+      size: 2492
+    - path: src/fakenews/features.py
+      hash: md5
+      md5: aee249cd611006155b3c27de729bd0c1
+      size: 798
+    - path: src/fakenews/models/metrics.py
+      hash: md5
+      md5: c7d4b81a018e0da30627da158f8d190b
+      size: 939
+    - path: src/fakenews/models/train.py
+      hash: md5
+      md5: 5bae893ea0d19bae7cbad0026b318de4
+      size: 9107
+    params:
+      params.yaml:
+        ablation:
+          report_path: reports/feature_ablation.json
+        train.tfidf:
+          max_features: 100000
+          ngram_max: 2
+          min_df: 3
+    outs:
+    - path: reports/feature_ablation.json
+      hash: md5
+      md5: 6d3cd278efc64a4b6c1df7bf880e19ee
+      size: 851

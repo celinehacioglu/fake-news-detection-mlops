@@ -1,0 +1,127 @@
+# Reproducible pipeline. `dvc repro` runs only the stages whose code, data or
+# parameters changed; `dvc dag` prints the dependency graph.
+stages:
+  ingest:
+    cmd: python -m fakenews.data.ingest
+    deps:
+      - src/fakenews/data/ingest.py
+    params:
+      - data
+    outs:
+      - data/raw/WELFake_Dataset.csv
+
+  validate:
+    cmd: python -m fakenews.data.validate
+    deps:
+      - src/fakenews/data/validate.py
+      - data/raw/WELFake_Dataset.csv
+    params:
+      - validation
+    metrics:
+      - reports/data_validation.json:
+          cache: false
+
+  clean:
+    cmd: python -m fakenews.data.clean
+    deps:
+      - src/fakenews/data/clean.py
+      - src/fakenews/text.py
+      - data/raw/WELFake_Dataset.csv
+      - reports/data_validation.json
+    params:
+      - clean
+    outs:
+      - data/processed
+    metrics:
+      - reports/data_cleaning.json:
+          cache: false
+
+  eda:
+    cmd: python -m fakenews.analysis.eda
+    deps:
+      - src/fakenews/analysis/eda.py
+      - data/processed
+    params:
+      - eda
+    plots:
+      - reports/figures/eda_overview.png:
+          cache: false
+      - reports/figures/eda_source_artifacts.png:
+          cache: false
+      - reports/figures/eda_top_terms.png:
+          cache: false
+
+  train:
+    cmd: python -m fakenews.models.train
+    deps:
+      - src/fakenews/models/train.py
+      - src/fakenews/models/metrics.py
+      - src/fakenews/features.py
+      - data/processed
+    params:
+      - train
+    outs:
+      - models/model.joblib
+      - models/model_raw.joblib
+      - models/metadata.json:
+          cache: false
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  # Evidence for the feature settings: one change at a time, scored on validation data.
+  ablation:
+    cmd: python -m fakenews.analysis.ablation
+    deps:
+      - src/fakenews/analysis/ablation.py
+      - src/fakenews/models/train.py
+      - src/fakenews/models/metrics.py
+      - src/fakenews/features.py
+      - models/metadata.json
+      - data/processed
+    params:
+      - train.tfidf
+      - ablation
+    metrics:
+      - reports/feature_ablation.json:
+          cache: false
+
+  external:
+    cmd: python -m fakenews.data.external
+    deps:
+      - src/fakenews/data/external.py
+      - src/fakenews/data/ingest.py
+      - src/fakenews/text.py
+      - data/processed
+    params:
+      - external
+    outs:
+      - data/external
+
+  evaluate:
+    cmd: python -m fakenews.models.evaluate
+    deps:
+      - src/fakenews/models/evaluate.py
+      - src/fakenews/models/explain.py
+      - src/fakenews/models/metrics.py
+      - src/fakenews/models/train.py
+      - src/fakenews/features.py
+      - src/fakenews/text.py
+      - models/model.joblib
+      - models/model_raw.joblib
+      - models/metadata.json
+      - data/processed
+      - data/external
+    params:
+      - train.tfidf
+      - evaluate
+    metrics:
+      - reports/evaluation.json:
+          cache: false
+    plots:
+      - reports/figures/confusion_matrix.png:
+          cache: false
+      - reports/figures/generalisation.png:
+          cache: false
+      - reports/figures/model_top_terms.png:
+          cache: false

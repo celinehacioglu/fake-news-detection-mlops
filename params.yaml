@@ -72,3 +72,9 @@ external:
     url: https://huggingface.co/datasets/chengxuphd/liar2/resolve/12ad1a68e4256d0fab1701396e18873393cdc248/test.csv
     md5: cb8792ca8609d2ec3ee4a3a14acab1d7
     min_text_chars: 20
+
+evaluate:
+  bootstrap_samples: 1000       # resamples behind the 95% confidence intervals
+  cv_folds: 5                   # partitions of the corpus used to measure the spread of the score
+  report_path: reports/evaluation.json
+  figure_dir: reports/figures

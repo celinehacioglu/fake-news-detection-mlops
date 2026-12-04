@@ -81,3 +81,6 @@ evaluate:
   cv_folds: 5                   # partitions of the corpus used to measure the spread of the score
   report_path: reports/evaluation.json
   figure_dir: reports/figures
+
+monitoring:
+  prediction_log: logs/predictions.jsonl

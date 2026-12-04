@@ -12,7 +12,7 @@ Mitchell et al. (2019).
 | Training data | WELFake after cleaning: 42,868 articles |
 | Versions | Code: the commit recorded in `models/metadata.json`. Data and model: hashes in `dvc.lock`. Libraries: `requirements.txt` |
 | Owner | Repository maintainer, [@celinehacioglu](https://github.com/celinehacioglu) |
-| Last reviewed | 2026-12-03 |
+| Last reviewed | 2026-12-04 |
 
 ## Intended use
 
@@ -26,6 +26,7 @@ that reviewers read the most suspicious ones first, and show which words drove e
 - Deciding on its own whether an article is true, or removing or labelling content without
   human review.
 - Texts under 20 words, single claims, headlines and social media posts.
+  The API rejects very short texts.
 - Languages other than English, and topics far from the training data (see Limitations).
 
 ## Training data
@@ -131,6 +132,8 @@ instead of 0.944.
   truth. A writer can also evade the model by imitating agency style.
 - **Mitigations.** Human review is part of the intended use. The weight of every term in the
   model can be inspected (`reports/evaluation.json`, `top_terms`).
+  Every prediction is returned with the words that drove it. The interface says "likely" and
+  lists the limits. Very short texts are rejected.
 
 ## What would change this assessment
 

@@ -79,6 +79,30 @@ Results are written to `reports/`. Single stages can be run with `make ingest`,
 `make validate`, `make clean`, `make eda`, `make train`, `make external` and `make evaluate`.
 `make mlflow` opens the experiment tracking UI at http://localhost:5000.
 
+### 2. Serve the model
+
+```bash
+make serve           # API at http://localhost:8000, interactive docs at /docs
+make ui              # web interface at http://localhost:8501 (second terminal)
+```
+
+Or with Docker, after the pipeline has produced the model:
+
+```bash
+make docker          # docker compose up --build
+```
+
+Example request:
+
+```bash
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Senate passes budget bill", "text": "The Senate approved a two-year budget agreement early on Friday, sending the measure to the House of Representatives after a brief overnight lapse in government funding, lawmakers said."}'
+```
+
+The response contains the label, the probability of the article being fake and the terms
+that contributed most to the decision.
+
 ## Pipeline stages
 
 | Stage | What it does | Output |
@@ -164,14 +188,19 @@ The ablation figures are in `reports/feature_ablation.json`.
 ├── requirements.txt         # pinned versions of every dependency
 ├── MODEL_CARD.md            # what the model is for and where it fails
 ├── CHANGELOG.md             # changes and their effect on the metric
+├── Dockerfile               # API image
+├── docker-compose.yml       # API + web interface
+├── app/                     # Streamlit interface
 ├── docs/                    # data documentation
 ├── src/fakenews/
 │   ├── config.py            # parameter loading
-│   ├── text.py              # cleaning rules
+│   ├── text.py              # cleaning rules shared by pipeline and API
 │   ├── features.py          # model input construction
 │   ├── data/                # ingest, validate, clean, external
 │   ├── analysis/            # exploratory figures, feature ablation
-│   └── models/              # train, evaluate, explain, metrics
+│   ├── models/              # train, evaluate, explain, metrics
+│   ├── serving/             # FastAPI application
+│   └── monitoring/          # signals logged with every prediction
 ├── tests/                   # unit tests
 ├── reports/                 # metrics and figures produced by the pipeline
 └── .github/workflows/       # continuous integration

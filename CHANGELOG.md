@@ -6,6 +6,7 @@ released model type (logistic regression) on the validation split.
 
 | Date | Area | Change | Why | Effect |
 |---|---|---|---|---|
+| 2026-12-04 | Serving | API and web interface. The API applies the same cleaning rules as training and returns the terms behind each score | No difference between training and serving inputs; every score can be explained | A "(Reuters)" tag in a request does not change the prediction (covered by a test) |
 | 2026-12-03 | Operations | DVC pipeline, model card, data documentation, continuous integration | Reproducible runs; documentation versioned with the code; checks on every push | – |
 | 2026-12-03 | Features | Feature ablation as a pipeline stage | Evidence for the TF-IDF settings | Validation F1 0.936 as configured; 0.920 with single words only; 0.931 without sublinear scaling |
 | 2026-12-03 | Evaluation | Confidence intervals, 5-fold cross-validation, results by publisher and article length, near-duplicate check, review-coverage curve | Report ranges and segments instead of a single number | Test accuracy 0.944 (95% CI 0.940 to 0.949); cross-validation 0.945 ± 0.002 |

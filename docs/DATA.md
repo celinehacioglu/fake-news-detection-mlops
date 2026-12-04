@@ -1,7 +1,7 @@
 # Data documentation
 
 What the data are, what every field means, how each file is produced, and what we assume
-about them. Last reviewed: 2026-12-03.
+about them. Last reviewed: 2026-12-04.
 
 ## 1. Sources
 
@@ -43,6 +43,18 @@ not match.
 | `text` | text | | Article body (GossipCop) or a single statement (LIAR2), after cleaning. |
 | `label` | integer | 0 or 1 | 0 = real, 1 = fake. GossipCop: derived from the ratings of the fact-checking site of the same name (Shu et al., 2020). LIAR2: PolitiFact ratings "mostly false", "false" and "pants on fire" count as fake; "half true" and better count as real. |
 
+### Prediction log: `logs/predictions.jsonl` (one line per API request)
+
+| Field | Type | Unit or range | Meaning |
+|---|---|---|---|
+| `timestamp` | text | ISO 8601, UTC | When the prediction was made. |
+| `word_count` | integer | words | Length of the cleaned title and body. |
+| `oov_rate` | number | 0 to 1 | Share of the article's words that are not in the model's vocabulary. |
+| `fake_probability` | number | 0 to 1 | The model's output. |
+| `label` | text | `real` or `fake` | The decision at threshold 0.5. |
+
+The article itself is never written to the log.
+
 ### Model metadata: `models/metadata.json`
 
 | Field | Meaning |
@@ -68,6 +80,7 @@ in machine-readable form, and `dvc.lock` records the hash of each input and outp
 | `reports/feature_ablation.json` | `analysis/ablation.py` | train and validation splits, model metadata | `train.tfidf`, `ablation` |
 | `data/external/*.parquet` | `data/external.py` with the rules in `text.py` | Hugging Face downloads, train split (to remove overlaps) | `external` |
 | `reports/evaluation.json`, `reports/figures/*.png` | `models/evaluate.py` | models, all splits, external sets | `evaluate`, `train.tfidf` |
+| `logs/predictions.jsonl` | `serving/api.py` | live requests | `monitoring.prediction_log` |
 
 Paths of scripts are relative to `src/fakenews/`.
 

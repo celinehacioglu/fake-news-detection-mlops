@@ -1,5 +1,5 @@
 .PHONY: install pipeline ingest validate clean eda train ablation external evaluate \
-        mlflow lint test
+        serve ui docker mlflow lint test
 
 install:             ## exact versions from requirements.txt, then this package
 	pip install -r requirements.txt
@@ -32,6 +32,16 @@ external:
 
 evaluate:
 	python -m fakenews.models.evaluate
+
+# --- Serving ----------------------------------------------------------------
+serve:               ## API on http://localhost:8000 (interactive docs at /docs)
+	uvicorn fakenews.serving.api:app --reload
+
+ui:                  ## web interface on http://localhost:8501
+	streamlit run app/streamlit_app.py
+
+docker:              ## API and web interface in containers
+	docker compose up --build
 
 # --- Operations -------------------------------------------------------------
 mlflow:              ## experiment tracking UI on http://localhost:5000

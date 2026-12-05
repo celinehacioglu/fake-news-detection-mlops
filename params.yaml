@@ -83,4 +83,7 @@ evaluate:
   figure_dir: reports/figures
 
 monitoring:
+  psi_threshold: 0.2            # common convention: above 0.2 the shift is significant
+  min_rows: 100                 # fewer logged predictions give no reliable verdict
   prediction_log: logs/predictions.jsonl
+  report_dir: reports

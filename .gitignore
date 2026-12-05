@@ -14,6 +14,8 @@ __pycache__/
 /mlartifacts/
 mlflow.db
 /logs/
+# written by `make drift` from the live prediction log; changes with every check
+/reports/drift_predictions.json
 
 # Local environment
 .env

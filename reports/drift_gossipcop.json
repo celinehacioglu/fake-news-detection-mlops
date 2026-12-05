@@ -1,0 +1,29 @@
+{
+  "status": "drift",
+  "threshold": 0.2,
+  "rows": {
+    "reference": 8840,
+    "current": 10797
+  },
+  "signals": {
+    "word_count": {
+      "psi": 0.0729,
+      "reference_mean": 579.2089,
+      "current_mean": 537.5317,
+      "drift": false
+    },
+    "oov_rate": {
+      "psi": 1.7178,
+      "reference_mean": 0.0317,
+      "current_mean": 0.0755,
+      "drift": true
+    },
+    "fake_probability": {
+      "psi": 1.9804,
+      "reference_mean": 0.4388,
+      "current_mean": 0.6558,
+      "drift": true
+    }
+  },
+  "checked": "gossipcop.parquet"
+}

@@ -1,0 +1,29 @@
+{
+  "status": "stable",
+  "threshold": 0.2,
+  "rows": {
+    "reference": 8840,
+    "current": 9128
+  },
+  "signals": {
+    "word_count": {
+      "psi": 0.0015,
+      "reference_mean": 579.2089,
+      "current_mean": 570.5898,
+      "drift": false
+    },
+    "oov_rate": {
+      "psi": 0.0008,
+      "reference_mean": 0.0317,
+      "current_mean": 0.0315,
+      "drift": false
+    },
+    "fake_probability": {
+      "psi": 0.0018,
+      "reference_mean": 0.4388,
+      "current_mean": 0.4413,
+      "drift": false
+    }
+  },
+  "checked": "test.parquet"
+}

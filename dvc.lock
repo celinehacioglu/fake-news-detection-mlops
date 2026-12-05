@@ -314,6 +314,53 @@ stages:
       hash: md5
       md5: 2d5bd7eed3931f95091b70999e3359b3
       size: 74988
+  drift_check:
+    cmd:
+    - python -m fakenews.monitoring.drift data/processed/test.parquet
+    - python -m fakenews.monitoring.drift data/external/gossipcop.parquet
+    deps:
+    - path: data/external
+      hash: md5
+      md5: bfebafc06efd6989c7e38a5f3d92bf50.dir
+      size: 48025966
+      nfiles: 5
+    - path: data/processed
+      hash: md5
+      md5: 793b05ba6e0fd969c562906d38096976.dir
+      size: 260005873
+      nfiles: 3
+    - path: models/model.joblib
+      hash: md5
+      md5: a34c2f18e905cf4fefd2713b44950441
+      size: 4926804
+    - path: src/fakenews/features.py
+      hash: md5
+      md5: aee249cd611006155b3c27de729bd0c1
+      size: 798
+    - path: src/fakenews/monitoring/drift.py
+      hash: md5
+      md5: 2b064278b28a20bd20db6683a43ab795
+      size: 4566
+    - path: src/fakenews/monitoring/signals.py
+      hash: md5
+      md5: 78f5dd748d8bc1c969fa1c81530de8f6
+      size: 1685
+    params:
+      params.yaml:
+        monitoring:
+          psi_threshold: 0.2
+          min_rows: 100
+          prediction_log: logs/predictions.jsonl
+          report_dir: reports
+    outs:
+    - path: reports/drift_gossipcop.json
+      hash: md5
+      md5: 1dd34347cfe8cc19fea59d7391d361bc
+      size: 557
+    - path: reports/drift_test.json
+      hash: md5
+      md5: 42b2db96017871d99fd0090c75ea4e9d
+      size: 554
   ablation:
     cmd: python -m fakenews.analysis.ablation
     deps:

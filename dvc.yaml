@@ -125,3 +125,24 @@ stages:
           cache: false
       - reports/figures/model_top_terms.png:
           cache: false
+
+  # Proves the monitor on known data: it must stay quiet on the test split
+  # (same sources as training) and raise the alarm on GossipCop (new sources).
+  drift_check:
+    cmd:
+      - python -m fakenews.monitoring.drift data/processed/test.parquet
+      - python -m fakenews.monitoring.drift data/external/gossipcop.parquet
+    deps:
+      - src/fakenews/monitoring/drift.py
+      - src/fakenews/monitoring/signals.py
+      - src/fakenews/features.py
+      - models/model.joblib
+      - data/processed
+      - data/external
+    params:
+      - monitoring
+    metrics:
+      - reports/drift_test.json:
+          cache: false
+      - reports/drift_gossipcop.json:
+          cache: false

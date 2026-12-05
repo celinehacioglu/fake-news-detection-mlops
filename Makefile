@@ -1,5 +1,5 @@
 .PHONY: install pipeline ingest validate clean eda train ablation external evaluate \
-        serve ui docker mlflow lint test
+        serve ui docker simulate drift mlflow lint test
 
 install:             ## exact versions from requirements.txt, then this package
 	pip install -r requirements.txt
@@ -44,6 +44,12 @@ docker:              ## API and web interface in containers
 	docker compose up --build
 
 # --- Operations -------------------------------------------------------------
+simulate:            ## replay 300 unseen articles against the running API
+	python -m fakenews.monitoring.simulate data/external/gossipcop.parquet --rows 300
+
+drift:               ## check the API's prediction log for data drift
+	python -m fakenews.monitoring.drift
+
 mlflow:              ## experiment tracking UI on http://localhost:5000
 	mlflow ui --backend-store-uri sqlite:///mlflow.db
 

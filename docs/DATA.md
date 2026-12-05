@@ -1,7 +1,7 @@
 # Data documentation
 
 What the data are, what every field means, how each file is produced, and what we assume
-about them. Last reviewed: 2026-12-04.
+about them. Last reviewed: 2026-12-05.
 
 ## 1. Sources
 
@@ -80,6 +80,7 @@ in machine-readable form, and `dvc.lock` records the hash of each input and outp
 | `reports/feature_ablation.json` | `analysis/ablation.py` | train and validation splits, model metadata | `train.tfidf`, `ablation` |
 | `data/external/*.parquet` | `data/external.py` with the rules in `text.py` | Hugging Face downloads, train split (to remove overlaps) | `external` |
 | `reports/evaluation.json`, `reports/figures/*.png` | `models/evaluate.py` | models, all splits, external sets | `evaluate`, `train.tfidf` |
+| `reports/drift_*.json` | `monitoring/drift.py` | model, validation split, the batch to check | `monitoring` |
 | `logs/predictions.jsonl` | `serving/api.py` | live requests | `monitoring.prediction_log` |
 
 Paths of scripts are relative to `src/fakenews/`.

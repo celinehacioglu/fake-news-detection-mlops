@@ -6,6 +6,8 @@ released model type (logistic regression) on the validation split.
 
 | Date | Area | Change | Why | Effect |
 |---|---|---|---|---|
+| 2026-12-05 | Operations | Runbook: retraining, release checks, alerts, known failures | Someone else must be able to run and retrain the system | – |
+| 2026-12-05 | Operations | Drift monitor reads the API's prediction log; the reference is the validation split; a replay tool simulates traffic | Closes the loop from serving to monitoring. Predictions on the training data are over-confident and make a poor reference | No effect on the model. Monitor verified: test split stable (highest PSI 0.002), GossipCop drift (highest PSI 1.980) |
 | 2026-12-04 | Serving | API and web interface. The API applies the same cleaning rules as training and returns the terms behind each score | No difference between training and serving inputs; every score can be explained | A "(Reuters)" tag in a request does not change the prediction (covered by a test) |
 | 2026-12-03 | Operations | DVC pipeline, model card, data documentation, continuous integration | Reproducible runs; documentation versioned with the code; checks on every push | – |
 | 2026-12-03 | Features | Feature ablation as a pipeline stage | Evidence for the TF-IDF settings | Validation F1 0.936 as configured; 0.920 with single words only; 0.931 without sublinear scaling |
@@ -28,4 +30,5 @@ Effects of the cleaning rules were measured afterwards on one fixed split (the h
 
 | Date | Idea | Finding |
 |---|---|---|
+| 2026-12-05 | Warn on single requests whose share of unknown words is unusually high | Only 34% of GossipCop articles exceed the 95th percentile of in-domain data, so most off-domain articles would pass without a warning. Drift is monitored per batch instead |
 | 2026-12-02 | Larger regularisation range for the linear SVM (C = 100) | No gain: validation F1 0.9377 against 0.9378 at C = 10, and the solver no longer converges |

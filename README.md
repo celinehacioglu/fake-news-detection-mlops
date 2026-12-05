@@ -5,9 +5,6 @@
 A reproducible machine learning system that scores English news articles as real or fake:
 from raw data to a served, explained and monitored model.
 
-> Work in progress. The system is being built stage by stage; this page describes what is
-> available so far.
-
 ## The business problem
 
 Platforms and newsrooms receive far more articles than their fact-checkers can read. This
@@ -29,6 +26,7 @@ system is built to make that boundary visible.
 | How much of a raw-text score comes from shortcuts in the data? | A model trained on uncleaned text scores 0.966, and a single rule ("contains *(Reuters)* means real") already reaches 0.776 |
 | Does it work on celebrity news (GossipCop)? | No. Accuracy 0.513, below the 0.677 of always answering "real". ROC-AUC 0.640 |
 | Does it work on short political claims (LIAR2)? | No. ROC-AUC 0.592, close to chance |
+| Can the system tell when it is out of its depth? | Yes. The drift monitor stays quiet on the test split and raises the alarm on GossipCop, without using any labels |
 
 The model works on news that resembles its training data and fails on news that does not. It
 learns the writing style of the sources in the corpus, not truthfulness. The recommendation
@@ -36,6 +34,39 @@ that follows: suitable for a supervised pilot on the kind of news it was trained
 other domains and not for automated decisions.
 
 ![Generalisation to unseen sources](reports/figures/generalisation.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Pipeline["Pipeline (DVC)"]
+        A[Ingest<br/>download + checksum] --> B[Validate<br/>schema + label check]
+        B --> C[Clean<br/>artefacts, duplicates, split]
+        C --> D[Train<br/>24 runs, selection, quality gate]
+        C --> X[External test sets<br/>GossipCop, LIAR2]
+        D --> E[Evaluate<br/>intervals, segments, explanations]
+        X --> E
+    end
+    D -. runs, metrics, registry .-> M[(MLflow)]
+    D --> R[Released model]
+    R --> API[FastAPI<br/>/predict]
+    API --> UI[Streamlit<br/>web interface]
+    API --> L[(Prediction log)]
+    L --> MON[Drift monitor<br/>PSI]
+    CI[GitHub Actions<br/>lint + tests] -.-> Pipeline
+```
+
+| Component | Tool | Purpose |
+|---|---|---|
+| Pipeline orchestration | DVC | Reruns only the stages affected by a change; records data and model hashes in `dvc.lock` |
+| Data validation | Pandera | Stops the pipeline if schema, size, balance or label direction is wrong |
+| Experiment tracking | MLflow | Parameters and metrics of every run; a registry with a `production` alias |
+| Model | scikit-learn | TF-IDF features with a linear classifier |
+| Serving | FastAPI | Prediction endpoint with input validation and explanations |
+| Interface | Streamlit | Web page for trying the model |
+| Packaging | Docker Compose | API and interface as two containers |
+| Quality | Ruff, pytest, GitHub Actions | Linting and 64 unit tests on every push |
+| Monitoring | Population Stability Index | Detects drift between reference data and logged predictions |
 
 ## Dataset
 
@@ -103,6 +134,13 @@ curl -X POST http://localhost:8000/predict \
 The response contains the label, the probability of the article being fake and the terms
 that contributed most to the decision.
 
+### 3. Monitor drift
+
+```bash
+make simulate        # send 300 celebrity news articles to the running API
+make drift           # check the API's prediction log against the reference data
+```
+
 ## Pipeline stages
 
 | Stage | What it does | Output |
@@ -115,6 +153,7 @@ that contributed most to the decision.
 | `ablation` | Changes one feature setting at a time to justify the configuration | `reports/feature_ablation.json` |
 | `external` | Downloads and prepares the two external test sets | `data/external/` |
 | `evaluate` | Test metrics with confidence intervals, cross-validation, results by publisher, external tests, explanations | `reports/evaluation.json`, figures |
+| `drift_check` | Proves the monitor on data with a known answer | `reports/drift_test.json`, `reports/drift_gossipcop.json` |
 
 ### Why the cleaning stage matters
 
@@ -157,8 +196,24 @@ contributions of single terms. A model is released only if its validation F1 is 
 | Remove stop words | Keep them | 0.936 against 0.939: again within the spread between folds, and without stop words the explanations are not filled with "the" and "of" |
 | Logistic regression | Linear SVM, Naive Bayes | Best or tied validation F1; exact per-term explanations; probabilities without a calibration step |
 | Linear model on TF-IDF | Fine-tuned transformer | Explainable term by term, trains in under a minute on a laptop CPU, and the model file is 4.9 MB. Left as future work, with the caveat that a stronger model can also learn the shortcuts better |
+| Monitor batches, not single requests | Warn per request on unknown vocabulary | Only 34% of off-domain articles would be flagged individually; at batch level the shift is unmistakable (PSI 1.718 against a threshold of 0.2) |
 
 The ablation figures are in `reports/feature_ablation.json`.
+
+## Monitoring
+
+The API logs three signals for every prediction, never the article itself: its length, the
+share of its words unknown to the model, and the predicted probability. `make drift` compares
+their distribution with the validation split using the Population Stability Index (PSI above
+0.2 signals drift).
+
+| Batch | Unknown-word rate (PSI) | Predicted probability (PSI) | Verdict |
+|---|---|---|---|
+| WELFake test split | 0.001 | 0.002 | Stable |
+| GossipCop | 1.718 | 1.980 | **Drift** |
+
+The monitor raises the alarm on exactly the dataset where the model fails, without needing
+any labels. What to do when it fires is described in the [runbook](docs/RUNBOOK.md).
 
 ## Documentation
 
@@ -166,6 +221,7 @@ The ablation figures are in `reports/feature_ablation.json`.
 |---|---|
 | [MODEL_CARD.md](MODEL_CARD.md) | Intended use, training data, performance by segment, limitations, ethical considerations |
 | [docs/DATA.md](docs/DATA.md) | Data dictionary, lineage of every file, dated assumptions |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Environment, retraining and release, alerts, known failures |
 | [CHANGELOG.md](CHANGELOG.md) | Every change to data, features and model, with its effect on the metric |
 
 ## Limitations
@@ -191,7 +247,7 @@ The ablation figures are in `reports/feature_ablation.json`.
 ├── Dockerfile               # API image
 ├── docker-compose.yml       # API + web interface
 ├── app/                     # Streamlit interface
-├── docs/                    # data documentation
+├── docs/                    # data documentation and runbook
 ├── src/fakenews/
 │   ├── config.py            # parameter loading
 │   ├── text.py              # cleaning rules shared by pipeline and API
@@ -200,7 +256,7 @@ The ablation figures are in `reports/feature_ablation.json`.
 │   ├── analysis/            # exploratory figures, feature ablation
 │   ├── models/              # train, evaluate, explain, metrics
 │   ├── serving/             # FastAPI application
-│   └── monitoring/          # signals logged with every prediction
+│   └── monitoring/          # signals, drift detection, traffic replay
 ├── tests/                   # unit tests
 ├── reports/                 # metrics and figures produced by the pipeline
 └── .github/workflows/       # continuous integration

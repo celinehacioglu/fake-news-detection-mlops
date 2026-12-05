@@ -12,7 +12,7 @@ Mitchell et al. (2019).
 | Training data | WELFake after cleaning: 42,868 articles |
 | Versions | Code: the commit recorded in `models/metadata.json`. Data and model: hashes in `dvc.lock`. Libraries: `requirements.txt` |
 | Owner | Repository maintainer, [@celinehacioglu](https://github.com/celinehacioglu) |
-| Last reviewed | 2026-12-04 |
+| Last reviewed | 2026-12-05 |
 
 ## Intended use
 
@@ -119,6 +119,7 @@ instead of 0.944.
   another language therefore looks fake. Such text is out of scope.
 - **Vocabulary ages.** The training data end around 2018. New names and events are unknown to
   the model.
+  The share of unknown words is one of the monitored signals.
 
 ## Ethical considerations
 
@@ -134,11 +135,14 @@ instead of 0.944.
   model can be inspected (`reports/evaluation.json`, `top_terms`).
   Every prediction is returned with the words that drove it. The interface says "likely" and
   lists the limits. Very short texts are rejected.
+  The drift monitor flags data the model was not built for.
 
 ## What would change this assessment
 
 - Labelled articles from the deployment domain: the model must be re-evaluated on them before
   it is used there.
+- A drift alarm (PSI above 0.2 on any monitored signal): scores should not be relied on until
+  the model has been re-evaluated.
 - Article-level labels from fact-checkers, in place of publisher-level labels, would allow a
   test of truthfulness rather than style.
 

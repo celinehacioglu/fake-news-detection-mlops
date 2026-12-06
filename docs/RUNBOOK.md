@@ -1,7 +1,7 @@
 # Runbook
 
 How to run, retrain, release and monitor the system, and what to do when something breaks.
-Written for someone who has not worked on the project before. Last reviewed: 2026-12-05.
+Written for someone who has not worked on the project before. Last reviewed: 2026-12-06.
 
 **Owner and contact.** Repository maintainer,
 [@celinehacioglu](https://github.com/celinehacioglu). Questions and incidents: open an issue

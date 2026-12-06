@@ -1,7 +1,7 @@
 # Data documentation
 
 What the data are, what every field means, how each file is produced, and what we assume
-about them. Last reviewed: 2026-12-05.
+about them. Last reviewed: 2026-12-06.
 
 ## 1. Sources
 

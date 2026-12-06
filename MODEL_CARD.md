@@ -6,13 +6,13 @@ Mitchell et al. (2019).
 
 | | |
 |---|---|
-| Version | 0.1.0 (development) |
+| Version | 1.0.0 |
 | Model | TF-IDF features (words and two-word phrases, 100,000 terms) with logistic regression (C = 100) |
 | Registry | MLflow model `fake-news-classifier`, alias `production`. The run that produced it is recorded in `models/metadata.json` (`mlflow.run_id`); that run carries the test metrics, the evaluation report and a pointer back to this card |
 | Training data | WELFake after cleaning: 42,868 articles |
-| Versions | Code: the commit recorded in `models/metadata.json`. Data and model: hashes in `dvc.lock`. Libraries: `requirements.txt` |
+| Versions | Code: git tag `v1.0.0`. Data and model: hashes in `dvc.lock`. Libraries: `requirements.txt` |
 | Owner | Repository maintainer, [@celinehacioglu](https://github.com/celinehacioglu) |
-| Last reviewed | 2026-12-05 |
+| Last reviewed | 2026-12-06 |
 
 ## Intended use
 

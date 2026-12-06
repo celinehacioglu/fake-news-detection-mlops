@@ -6,6 +6,7 @@ released model type (logistic regression) on the validation split.
 
 | Date | Area | Change | Why | Effect |
 |---|---|---|---|---|
+| 2026-12-06 | Release | **v1.0.0**: first tagged release | Every reported figure must be traceable to one commit | The figures in the README, the model card and the report come from this tag |
 | 2026-12-05 | Operations | Runbook: retraining, release checks, alerts, known failures | Someone else must be able to run and retrain the system | – |
 | 2026-12-05 | Operations | Drift monitor reads the API's prediction log; the reference is the validation split; a replay tool simulates traffic | Closes the loop from serving to monitoring. Predictions on the training data are over-confident and make a poor reference | No effect on the model. Monitor verified: test split stable (highest PSI 0.002), GossipCop drift (highest PSI 1.980) |
 | 2026-12-04 | Serving | API and web interface. The API applies the same cleaning rules as training and returns the terms behind each score | No difference between training and serving inputs; every score can be explained | A "(Reuters)" tag in a request does not change the prediction (covered by a test) |

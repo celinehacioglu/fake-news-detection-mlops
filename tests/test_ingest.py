@@ -1,4 +1,5 @@
 import hashlib
+import zipfile
 
 import pytest
 
@@ -25,3 +26,16 @@ def test_checksum_mismatch_stops_the_pipeline(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="Checksum mismatch"):
         ingest.fetch_verified("https://example.org/x", path, "0" * 32)
+
+
+def test_file_is_extracted_from_a_downloaded_archive(tmp_path, monkeypatch):
+    def fake_download(_, destination):
+        with zipfile.ZipFile(destination, "w") as zf:
+            zf.writestr("data.csv", "title,text,label")
+
+    monkeypatch.setattr(ingest, "download", fake_download)
+    path = tmp_path / "data.csv"
+    expected = hashlib.md5(b"title,text,label").hexdigest()
+    ingest.fetch_verified("https://example.org/x", path, expected, member="data.csv")
+    assert path.read_text() == "title,text,label"
+    assert not path.with_suffix(".zip").exists()

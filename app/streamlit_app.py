@@ -1,6 +1,15 @@
-"""Web interface for the fake news detection API.
-
-Run with:  streamlit run app/streamlit_app.py
+"""
+This file is the project’s web interface. The user pastes a news headline and the text of the
+article;
+the interface sends this to the API and displays the result. The screen shows whether the news is
+real or fake,
+the probability that it is fake, and the words that most influenced the decision.
+If the probability is between 35% and 65%, a message states that the model is unsure.
+The side panel displays the model type, score, the number of news articles used for training, and
+its limitations.
+There is also a ready-made sample news article for testing. The interface communicates with the
+model exclusively via the API.
+To run it, use the following command: “streamlit run app/streamlit_app.py”
 """
 
 import os

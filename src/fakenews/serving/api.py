@@ -1,6 +1,16 @@
-"""REST API for the released model.
-
-Run locally with:  uvicorn fakenews.serving.api:app --reload
+"""
+This file runs the trained model as a web service. The model loads once when the program opens.
+There are three endpoints. “Health” indicates whether the service is running.
+“Model Info” displays the model type, its score, and the code version used to train it.
+“Predict” takes a news article and predicts whether it is real or fake. As a first step,
+the news article is cleaned using the rules from the training data. If it is shorter than 20 words,
+no prediction is made, because
+such a short text is ot sufficient to make a decision. The response includes the result, the
+probability of it being fake,
+and the words that most influenced the decision. For each prediction, only three numbers are saved,
+not the news article itself.
+These three are length, the ratio of words the model does not recognize, and the probability. The
+drift monitor uses these records.
 """
 
 import json
@@ -24,7 +34,6 @@ from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, strip_artifacts
 logger = logging.getLogger(__name__)
 MIN_WORDS = 20  # shorter than this and the model does not have enough text to go on
 
-# Loaded once at startup. It's a dict so the tests can swap in a small model.
 state: dict = {}
 
 
@@ -49,7 +58,6 @@ class Prediction(BaseModel):
 
 
 def load_artifacts() -> None:
-    """Load the model and its metadata. The paths are taken from params.yaml."""
     params = load_params()
     state["model"] = joblib.load(resolve(params["train"]["model_path"]))
     state["metadata"] = json.loads(resolve(params["train"]["metadata_path"]).read_text())
@@ -58,9 +66,6 @@ def load_artifacts() -> None:
 
 
 def log_prediction(signals: dict, label: str) -> None:
-    """One line per prediction for the drift monitor. The article text is never saved, only the
-    three monitoring signals.
-    """
     log_path: Path | None = state.get("log_path")
     if log_path is None:
         return
@@ -102,7 +107,6 @@ def model_info() -> dict:
 
 @app.post("/predict", response_model=Prediction)
 def predict(article: Article) -> Prediction:
-    # Clean the text in the same manner as the training data was cleaned.
     title = strip_artifacts(article.title, TITLE_PATTERNS)
     text = strip_artifacts(article.text, TEXT_PATTERNS)
     body_words = len(text.split())

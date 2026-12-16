@@ -1,4 +1,11 @@
-"""Classification metrics used by both training and evaluation."""
+"""
+This file calculates the accuracy, precision, recall, F1, and macro F1 metrics, which measure how
+well the model performs.
+If the model also provides probability scores, it calculates the ROC-AUC as well. Fake news is
+treated as the positive class.
+The same function is used for both training and evaluation, ensuring that all results are measured
+consistently.
+"""
 
 import numpy as np
 from sklearn.metrics import (
@@ -11,7 +18,7 @@ from sklearn.metrics import (
 
 
 def classification_metrics(y_true, y_pred, y_score=None) -> dict[str, float]:
-    """Compute the metrics. 'fake' (label 1) is the positive class."""
+
     y_pred = np.asarray(y_pred).astype(int)
     metrics = {
         "accuracy": accuracy_score(y_true, y_pred),

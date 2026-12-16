@@ -5,13 +5,14 @@ stages:
     deps:
     - path: src/fakenews/data/ingest.py
       hash: md5
-      md5: 25aad9cf5e540038dce94235ab18dc0c
-      size: 2563
+      md5: 4fceabe6b08da6e2c309ce2a2857e131
+      size: 3181
     params:
       params.yaml:
         data:
           url: 
-            https://zenodo.org/api/records/4561253/files/WELFake_Dataset.csv/content
+            https://www.kaggle.com/api/v1/datasets/download/saurabhshahane/fake-news-classification
+          archive_member: WELFake_Dataset.csv
           md5: 73c9675a4b3d09f86a6933d0b8d7d908
           raw_path: data/raw/WELFake_Dataset.csv
     outs:
@@ -28,8 +29,8 @@ stages:
       size: 245086152
     - path: src/fakenews/data/validate.py
       hash: md5
-      md5: 604aa83c6f7df56f78dd546ad56d0ed1
-      size: 3613
+      md5: 9a60d7a7a617821a9dc056d2c5482668
+      size: 3420
     params:
       params.yaml:
         validation:
@@ -54,12 +55,12 @@ stages:
       size: 308
     - path: src/fakenews/data/clean.py
       hash: md5
-      md5: 25325b6499c175fb3d913cf11433b426
-      size: 5049
+      md5: a4e97f1bd3f688ea400115d901965a3e
+      size: 4860
     - path: src/fakenews/text.py
       hash: md5
-      md5: 203ec9176965080c3ed4597803b15325
-      size: 2709
+      md5: 2128db3d67cda67930e8bd08b86edb24
+      size: 2502
     params:
       params.yaml:
         clean:
@@ -89,8 +90,8 @@ stages:
       nfiles: 3
     - path: src/fakenews/analysis/eda.py
       hash: md5
-      md5: d7084f2f1fe3fc81a22d524644b072ce
-      size: 4526
+      md5: 6c5fce0f4855033b8b4ffae074f52cb3
+      size: 4660
     params:
       params.yaml:
         eda:
@@ -118,16 +119,16 @@ stages:
       nfiles: 3
     - path: src/fakenews/features.py
       hash: md5
-      md5: aee249cd611006155b3c27de729bd0c1
-      size: 798
+      md5: 01431cc10945019efbae7829cccdee2b
+      size: 934
     - path: src/fakenews/models/metrics.py
       hash: md5
-      md5: c7d4b81a018e0da30627da158f8d190b
-      size: 939
+      md5: d1d02c1bf2680dca1812bf20bbe9929e
+      size: 1183
     - path: src/fakenews/models/train.py
       hash: md5
-      md5: 5bae893ea0d19bae7cbad0026b318de4
-      size: 9107
+      md5: 4a5a5d448a580219389a95a8dcb9fdd0
+      size: 8409
     params:
       params.yaml:
         train:
@@ -177,15 +178,15 @@ stages:
     outs:
     - path: models/metadata.json
       hash: md5
-      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      md5: 9f5abdf232c94fa793c8c6e893d2c877
       size: 710
     - path: models/model.joblib
       hash: md5
-      md5: a34c2f18e905cf4fefd2713b44950441
+      md5: 3b350a94cc65d89cbda0d1704aaf47f9
       size: 4926804
     - path: models/model_raw.joblib
       hash: md5
-      md5: 4479af94fd5756ed3c5e6174ef160b89
+      md5: cbcadf52f5ea5c43a41934647427ae0d
       size: 4927924
     - path: reports/train_metrics.json
       hash: md5
@@ -201,16 +202,16 @@ stages:
       nfiles: 3
     - path: src/fakenews/data/external.py
       hash: md5
-      md5: cdbd443a1f43f27151f8e1d8243b72de
-      size: 3548
+      md5: fb339c242d5b584b8ef5cd99ff3c173d
+      size: 3396
     - path: src/fakenews/data/ingest.py
       hash: md5
-      md5: 25aad9cf5e540038dce94235ab18dc0c
-      size: 2563
+      md5: 4fceabe6b08da6e2c309ce2a2857e131
+      size: 3181
     - path: src/fakenews/text.py
       hash: md5
-      md5: 203ec9176965080c3ed4597803b15325
-      size: 2709
+      md5: 2128db3d67cda67930e8bd08b86edb24
+      size: 2502
     params:
       params.yaml:
         external:
@@ -252,40 +253,40 @@ stages:
       nfiles: 3
     - path: models/metadata.json
       hash: md5
-      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      md5: 9f5abdf232c94fa793c8c6e893d2c877
       size: 710
     - path: models/model.joblib
       hash: md5
-      md5: a34c2f18e905cf4fefd2713b44950441
+      md5: 3b350a94cc65d89cbda0d1704aaf47f9
       size: 4926804
     - path: models/model_raw.joblib
       hash: md5
-      md5: 4479af94fd5756ed3c5e6174ef160b89
+      md5: cbcadf52f5ea5c43a41934647427ae0d
       size: 4927924
     - path: src/fakenews/features.py
       hash: md5
-      md5: aee249cd611006155b3c27de729bd0c1
-      size: 798
+      md5: 01431cc10945019efbae7829cccdee2b
+      size: 934
     - path: src/fakenews/models/evaluate.py
       hash: md5
-      md5: a5c738cf8bafa38910c581fe82139a65
-      size: 16325
+      md5: 56306997824146e6c0e55a6b739a59c3
+      size: 14486
     - path: src/fakenews/models/explain.py
       hash: md5
-      md5: 08a1c18485029f5854383a9a3bbf762b
-      size: 2437
+      md5: 1617fba45fe25aab1fb3050a8fdd7425
+      size: 2365
     - path: src/fakenews/models/metrics.py
       hash: md5
-      md5: c7d4b81a018e0da30627da158f8d190b
-      size: 939
+      md5: d1d02c1bf2680dca1812bf20bbe9929e
+      size: 1183
     - path: src/fakenews/models/train.py
       hash: md5
-      md5: 5bae893ea0d19bae7cbad0026b318de4
-      size: 9107
+      md5: 4a5a5d448a580219389a95a8dcb9fdd0
+      size: 8409
     - path: src/fakenews/text.py
       hash: md5
-      md5: 203ec9176965080c3ed4597803b15325
-      size: 2709
+      md5: 2128db3d67cda67930e8bd08b86edb24
+      size: 2502
     params:
       params.yaml:
         evaluate:
@@ -331,20 +332,20 @@ stages:
       nfiles: 3
     - path: models/model.joblib
       hash: md5
-      md5: a34c2f18e905cf4fefd2713b44950441
+      md5: 3b350a94cc65d89cbda0d1704aaf47f9
       size: 4926804
     - path: src/fakenews/features.py
       hash: md5
-      md5: aee249cd611006155b3c27de729bd0c1
-      size: 798
+      md5: 01431cc10945019efbae7829cccdee2b
+      size: 934
     - path: src/fakenews/monitoring/drift.py
       hash: md5
-      md5: 2b064278b28a20bd20db6683a43ab795
-      size: 4566
+      md5: f58a2d1ff52daf296f11640b9e04535e
+      size: 4196
     - path: src/fakenews/monitoring/signals.py
       hash: md5
-      md5: 78f5dd748d8bc1c969fa1c81530de8f6
-      size: 1685
+      md5: 9b9deccec29f8e51c685c65d7b1cdada
+      size: 1689
     params:
       params.yaml:
         monitoring:
@@ -371,24 +372,24 @@ stages:
       nfiles: 3
     - path: models/metadata.json
       hash: md5
-      md5: a9f2eb3f6673b8ad0a4eacb1e3f29f2c
+      md5: 9f5abdf232c94fa793c8c6e893d2c877
       size: 710
     - path: src/fakenews/analysis/ablation.py
       hash: md5
-      md5: 9f968a3b1b0e1726a377dbc6227646e2
-      size: 2492
+      md5: 6728838e0def48a0bd2448f42deb599f
+      size: 2716
     - path: src/fakenews/features.py
       hash: md5
-      md5: aee249cd611006155b3c27de729bd0c1
-      size: 798
+      md5: 01431cc10945019efbae7829cccdee2b
+      size: 934
     - path: src/fakenews/models/metrics.py
       hash: md5
-      md5: c7d4b81a018e0da30627da158f8d190b
-      size: 939
+      md5: d1d02c1bf2680dca1812bf20bbe9929e
+      size: 1183
     - path: src/fakenews/models/train.py
       hash: md5
-      md5: 5bae893ea0d19bae7cbad0026b318de4
-      size: 9107
+      md5: 4a5a5d448a580219389a95a8dcb9fdd0
+      size: 8409
     params:
       params.yaml:
         ablation:

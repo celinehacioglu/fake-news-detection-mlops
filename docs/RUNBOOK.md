@@ -16,7 +16,7 @@ in the repository.
 | Developed on | macOS 26, Apple Silicon, 36 GB RAM |
 | Also verified on | Linux (`python:3.12-slim` containers and the GitHub Actions runner) |
 | Resources | The full pipeline takes about 10 minutes on a laptop and needs about 6 GB of free memory and 2 GB of disk |
-| Network | Needed once for the downloads from zenodo.org and huggingface.co |
+| Network | Needed once for the downloads from kaggle.com and huggingface.co |
 
 Set up a fresh machine:
 
@@ -101,7 +101,7 @@ and then `make drift`.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `Checksum mismatch for ...` | The source file changed, or the download was cut off | Run again. If it persists, inspect the new file. Update the checksum in `params.yaml` only after deciding to adopt the new data; that is a data change and needs a retrain and a changelog entry |
-| Download fails with a network error | zenodo.org or huggingface.co is unreachable | Retry later. Verified files are kept under `data/` and are not downloaded twice |
+| Download fails with a network error | kaggle.com or huggingface.co is unreachable | Retry later. Verified files are kept under `data/` and are not downloaded twice |
 | `SchemaError` or `Expected ... rows` in `validate` | The corpus has new columns or a different size | Inspect the file. Adjust `validation` in `params.yaml` deliberately, never to silence the check |
 | `Label semantics look inverted` | The label direction flipped in a new data version | Do not train. Fix the label mapping first |
 | `Quality gate failed` | The data or the code change made the model worse | No model was released; the previous version stays in the registry. Investigate the change |

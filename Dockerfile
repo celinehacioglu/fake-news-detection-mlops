@@ -1,5 +1,12 @@
-# API image: serves the released model. Build after running the pipeline,
-# because the model file is produced by training and is not stored in git.
+# This file packages the API as a Docker image. 
+# This ensures that the API works the same way everywhere without requiring any additional installations on the computer. 
+# It starts with Python 3.12 and installs only the packages required by the API using the versions specified in “requirements.txt”, 
+# ensuring the model is loaded using the same versions used during training. 
+# It then copies the code, configuration, and trained model into the image.
+# Since the model file is not in Git, this image must be built after the pipeline runs and the model is generated. 
+# For security, the API runs as an unauthenticated user. Docker checks every 30 seconds to see if the API is running.
+# The API listens on port 8000.
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,8 +15,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Runtime dependencies only, at the exact versions pinned in requirements.txt,
-# so the model is loaded with the library versions it was trained with.
 COPY pyproject.toml README.md requirements.txt ./
 COPY src ./src
 RUN pip install --no-cache-dir -c requirements.txt .
@@ -17,7 +22,6 @@ RUN pip install --no-cache-dir -c requirements.txt .
 COPY params.yaml ./
 COPY models/model.joblib models/metadata.json ./models/
 
-# Run as an unprivileged user.
 RUN useradd --create-home appuser && mkdir -p /app/logs && chown -R appuser /app
 USER appuser
 

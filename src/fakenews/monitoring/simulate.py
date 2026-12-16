@@ -1,9 +1,13 @@
 """Send a file of articles to the running API to simulate live traffic.
 
-For each request the API will log a line of monitoring signals. After a replay you'll have a real
-batch in the log for the drift monitor to check.
+This file is designed to test the drift monitor under real world conditions.
+It selects 300 news articles at random from a file and sends them one by one to the running API.
+The API keeps a record of predictions for each news article, creating a real world log that the
+drift monitor can analyze.
+Finally, it shows how many news articles were accepted and how many were rejected.
+For example, this demonstrates whether the monitor triggers an alert when GossipCop news stories are
+sent.
 
-Usage:  python -m fakenews.monitoring.simulate data/external/gossipcop.parquet --rows 300
 """
 
 import argparse
@@ -19,7 +23,6 @@ logger = logging.getLogger(__name__)
 
 
 def replay(articles: pd.DataFrame, api_url: str) -> dict[str, int]:
-    """POST each article to /predict and count what comes back."""
     outcome = {"accepted": 0, "rejected": 0}
     with requests.Session() as session:
         for article in articles.itertuples():

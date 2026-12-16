@@ -71,7 +71,7 @@ flowchart LR
 | Serving | FastAPI | Prediction endpoint with input validation and explanations |
 | Interface | Streamlit | Web page for trying the model |
 | Packaging | Docker Compose | API and interface as two containers |
-| Quality | Ruff, pytest, GitHub Actions | Linting and 64 unit tests on every push |
+| Quality | Ruff, pytest, GitHub Actions | Linting and 65 unit tests on every push |
 | Monitoring | Population Stability Index | Detects drift between reference data and logged predictions |
 
 ## Dataset
@@ -80,10 +80,11 @@ flowchart LR
 and a binary label, released under CC BY 4.0.
 
 - Kaggle: https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification
-- Zenodo (original record, used for the download): https://doi.org/10.5281/zenodo.4561253
+- Original record of the authors on Zenodo: https://doi.org/10.5281/zenodo.4561253
 
-The data are not stored in this repository. The ingestion stage downloads the file and
-verifies it against the published MD5 checksum.
+The data are not stored in this repository. The ingestion stage downloads the dataset from
+Kaggle (no account or token is needed), extracts the CSV file and verifies it against the MD5
+checksum published by the authors.
 
 Label convention used here: `0 = real`, `1 = fake`. The dataset card states the opposite,
 but the data go against it; the validation stage confirms that on every run.

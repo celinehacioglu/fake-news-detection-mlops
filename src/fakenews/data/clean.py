@@ -1,15 +1,21 @@
-"""Stage 3: clean the raw data, strip the source artefacts, make the splits.
-
-The raw corpus is full of strings that reveal the publisher. The most obvious of these is the
-(Reuters) tag: 61% of the real articles have it and virtually none of the fake ones do. A model
-could just learn to recognise these and get a very high score indeed without having to read a
-single word of the article so we simply strip them out at this stage. We also remove duplicates
-(as otherwise the same article could end up in both the train and test sets) and then go on to
-put each article into train, validation or test.
-
-The raw version of each article is then kept alongside the cleaned version (``*_raw``) so that we
-can make a direct comparison on the same splits and see just how much value the artefacts
-actually had.
+"""
+This file is the third step of the project. It cleans the raw data and prepares it for the model.
+It removes rows with empty text. Then it deletes any traces that reveal which website the news
+article came from,
+for example, the “(Reuters)” tag, links, and author notes. If these traces remained, the model would
+learn to make predictions based
+only on the source, without reading the news article itself. Next, it removes text segments shorter
+than 200 characters,
+as these are not actual news stories. After that it deletes duplicate copies of the same news story.
+This ensures the same story does not appear in both the training and test sets. If the same text is
+labeled with two different tags and
+it’s unclear which one is correct, it discards all such duplicates.
+Finally, it splits the data into a 70% training set, a 15% validation set, and a 15% test set.
+It determines which group each news article belongs to by examining the hash of its text.
+This means that even if a rule changes, each news article always remains in the same group.
+The unprocessed version of each news article is also stored, so the effect of the cleaning process
+on the results can be measured.
+Upon completing the process, it saves a brief report showing how many lines were discarded.
 """
 
 import hashlib
@@ -26,9 +32,7 @@ logger = logging.getLogger(__name__)
 
 
 def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, dict]:
-    """Run every cleaning step. Returns the cleaned frame plus the number of rows each step
-    removed.
-    """
+
     counts = {"raw": len(df)}
 
     df = df.dropna(subset=["text"]).copy()
@@ -42,8 +46,6 @@ def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, di
     df = df[df["text"].str.len() >= min_text_chars]
     counts["after_dropping_short_texts"] = len(df)
 
-    # Duplicates: if the same text has both labels we can't tell which is right,
-    # so all copies go. Otherwise keep the first one.
     df["fingerprint"] = df["text"].map(fingerprint)
     labels_per_text = df.groupby("fingerprint")["label"].transform("nunique")
     counts["conflicting_label_rows"] = int((labels_per_text > 1).sum())
@@ -55,12 +57,7 @@ def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, di
 
 
 def assign_split(key: str, val_size: float, test_size: float, seed: int) -> str:
-    """Pick the split for one article by hashing its content.
 
-    The hash is turned into a number between 0 and 1 which is constant for that article. So an
-    article will always be in the same set regardless of whether I've subsequently changed a
-    cleaning rule or added more data. Old and new results can then be compared.
-    """
     digest = hashlib.md5(f"{seed}:{key}".encode()).hexdigest()
     position = int(digest, 16) % 10_000 / 10_000
     if position < test_size:
@@ -71,7 +68,7 @@ def assign_split(key: str, val_size: float, test_size: float, seed: int) -> str:
 
 
 def split_frame(df: pd.DataFrame, val_size: float, test_size: float, seed: int):
-    """Split the frame into train, validation and test using the hash of the raw text."""
+
     split = df["text_raw"].map(
         lambda text: assign_split(fingerprint(text), val_size, test_size, seed)
     )
@@ -79,7 +76,7 @@ def split_frame(df: pd.DataFrame, val_size: float, test_size: float, seed: int):
 
 
 def reuters_share(df: pd.DataFrame, column: str) -> dict[str, float]:
-    """For each class, what fraction of the articles still have the Reuters tag in them?"""
+
     has_tag = df[column].str.contains("(Reuters)", regex=False)
     share = has_tag.groupby(df["label"]).mean()
     return {
@@ -89,7 +86,7 @@ def reuters_share(df: pd.DataFrame, column: str) -> dict[str, float]:
 
 
 def clean() -> dict:
-    """Run the full cleaning stage."""
+
     params = load_params()
     cfg = params["clean"]
 

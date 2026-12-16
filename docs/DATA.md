@@ -7,7 +7,7 @@ about them. Last reviewed: 2026-12-06.
 
 | Dataset | Role | Where it comes from | Licence | Version pinned by |
 |---|---|---|---|---|
-| WELFake (Verma et al., 2021) | Training, validation, test | [Kaggle page](https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification); downloaded from the authors' [Zenodo record](https://doi.org/10.5281/zenodo.4561253) | CC BY 4.0 | MD5 checksum in `params.yaml` |
+| WELFake (Verma et al., 2021) | Training, validation, test | [Kaggle page](https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification); downloaded from Kaggle; the authors' original record is on [Zenodo](https://doi.org/10.5281/zenodo.4561253) | CC BY 4.0 | MD5 checksum in `params.yaml` |
 | GossipCop (Shu et al., 2020; text version by Su et al., 2023) | External test only | [Hugging Face](https://huggingface.co/datasets/Jinyan1/GossipCop), human-written splits | Not stated by the uploader | Repository revision and MD5 in `params.yaml` |
 | LIAR2 (Xu and Kechadi, 2024) | External test only | [Hugging Face](https://huggingface.co/datasets/chengxuphd/liar2), test split | Apache 2.0 | Repository revision and MD5 in `params.yaml` |
 
@@ -72,7 +72,7 @@ in machine-readable form, and `dvc.lock` records the hash of each input and outp
 
 | Output | Produced by | From | Parameters |
 |---|---|---|---|
-| `data/raw/WELFake_Dataset.csv` | `data/ingest.py` | Zenodo download | `data` |
+| `data/raw/WELFake_Dataset.csv` | `data/ingest.py` | Kaggle download | `data` |
 | `reports/data_validation.json` | `data/validate.py` | raw corpus | `validation` |
 | `data/processed/*.parquet`, `reports/data_cleaning.json` | `data/clean.py` with the rules in `text.py` | raw corpus | `clean` |
 | `reports/figures/eda_*.png` | `analysis/eda.py` | processed splits | `eda` |

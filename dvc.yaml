@@ -1,5 +1,10 @@
-# Reproducible pipeline. `dvc repro` runs only the stages whose code, data or
-# parameters changed; `dvc dag` prints the dependency graph.
+# This file shows the entire workflow step by step. For each stage,
+# it lists the command to be run, the files it requires, the settings it takes from "params.yaml", and the files it creates.
+# The steps here are as follows; download the data, check it, clean and split it, draw the initial graphs, train the models,
+# test the feature settings, download two external datasets, evaluate the final model and check the drift monitor. 
+# DVC reads this file and runs the steps in the correct order. If a file or setting changes, it only reruns the steps that use it. 
+# This way, there's no need to start from scratch every time.
+
 stages:
   ingest:
     cmd: python -m fakenews.data.ingest
@@ -68,8 +73,7 @@ stages:
     metrics:
       - reports/train_metrics.json:
           cache: false
-
-  # Evidence for the feature settings: one change at a time, scored on validation data.
+  
   ablation:
     cmd: python -m fakenews.analysis.ablation
     deps:
@@ -126,8 +130,6 @@ stages:
       - reports/figures/model_top_terms.png:
           cache: false
 
-  # Proves the monitor on known data: it must stay quiet on the test split
-  # (same sources as training) and raise the alarm on GossipCop (new sources).
   drift_check:
     cmd:
       - python -m fakenews.monitoring.drift data/processed/test.parquet

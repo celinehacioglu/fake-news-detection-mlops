@@ -1,4 +1,12 @@
-"""Reads pipeline parameters from params.yaml."""
+"""
+This file reads the settings from "params.yaml"and passes them to the rest of the project.
+First, it locates the project’s root directory by checking three locations in order: first the
+"FAKENEWS_ROOT"environment variable,
+then the directory where the command is run (which is the case in Docker), and finally the project
+where this file is located.
+It also converts the relative file paths in "params.yaml"to absolute paths.
+This ensures that the code finds the correct files no matter which directory it is run from.
+"""
 
 import os
 from pathlib import Path
@@ -8,12 +16,6 @@ import yaml
 
 
 def find_project_root() -> Path:
-    """Find the folder that contains params.yaml.
-
-    Looks in three places in this order: the FAKENEWS_ROOT environment variable, the current
-    working directory (that's what happens inside Docker) and finally the repo that this file is
-    in.
-    """
     if "FAKENEWS_ROOT" in os.environ:
         return Path(os.environ["FAKENEWS_ROOT"])
     if (Path.cwd() / "params.yaml").exists():
@@ -26,13 +28,9 @@ PARAMS_FILE = PROJECT_ROOT / "params.yaml"
 
 
 def load_params(path: Path = PARAMS_FILE) -> dict[str, Any]:
-    """Return everything in params.yaml as a dict."""
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def resolve(relative_path: str) -> Path:
-    """Take a path as specified in params.yaml and make it absolute (relative to the project
-    root).
-    """
     return PROJECT_ROOT / relative_path

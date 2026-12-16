@@ -1,7 +1,10 @@
-"""Exploratory data analysis.
+"""
+This file plots the initial graphs to explore the dataset.
+It shows the number of real and fake news articles, article lengths,
+source traces in the raw data, and the most frequently occurring words in each class.
+The source traces graph illustrates why the cleaning step is necessary. The graphs are saved in the
+"reports/figures" folder.
 
-Produces the plots for the cleaned dataset and indicates which source artefacts were present in
-the raw one.
 """
 
 import logging
@@ -75,7 +78,7 @@ def plot_artifacts(df: pd.DataFrame, ax) -> None:
 
 
 def plot_top_terms(df: pd.DataFrame, ax_real, ax_fake, n: int = 15) -> None:
-    """Plot the terms that occur a lot more frequently in one class than in the other."""
+
     vectorizer = CountVectorizer(stop_words="english", min_df=50, binary=True, max_features=20000)
     matrix = vectorizer.fit_transform(df["text"])
     terms = vectorizer.get_feature_names_out()

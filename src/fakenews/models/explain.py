@@ -1,14 +1,16 @@
-"""Explanations of the linear text classifiers in this project.
-
-All the candidate models operate in the same way at the core: the score of an article is a
-weighted sum of its TF-IDF features. You can therefore split the prediction up term by term. The
-contribution of one term is simply its TF-IDF value multiplied by the weight that the model has
-learned for that term.
-
-With logistic regression and Naive Bayes this is exact: the sum of all the term contributions
-plus the intercept is the decision score. With the linear SVM it's different as it's inside a
-calibrator which takes the average of a number of fitted copies. For the SVM we average the
-weights over those copies so the breakdown is only approximate.
+"""
+This file explains the model’s decisions. All models in the project assign a weight to each word,
+and a news story’s score is calculated as the sum of these weights. Therefore, it is possible to
+break down each decision word by word.
+There are two types of explanations. The first is a general explanation.
+The words that most strongly indicate whether a news story is real or fake from the model’s
+perspective.
+The second is an explanation for a single news story is that the words that most significantly
+influence that story’s score and
+whether each one pushed the decision toward “real” or “fake.” The API shows the user this second
+type of explanation.
+For logistic regression and Naive Bayes, this explanation is exactly correct; for linear SVM, it is
+approximate.
 """
 
 import numpy as np
@@ -18,7 +20,6 @@ from sklearn.pipeline import Pipeline
 
 
 def linear_weights(pipeline: Pipeline) -> np.ndarray:
-    """One weight per term in the vocabulary. A positive weight encourages 'fake'."""
     classifier = pipeline.named_steps["classifier"]
     if isinstance(classifier, MultinomialNB):
         return classifier.feature_log_prob_[1] - classifier.feature_log_prob_[0]
@@ -29,7 +30,6 @@ def linear_weights(pipeline: Pipeline) -> np.ndarray:
 
 
 def top_terms(pipeline: Pipeline, k: int = 20) -> dict[str, list[tuple[str, float]]]:
-    """Global explanation: the terms with the highest weights for each class."""
     terms = pipeline.named_steps["tfidf"].get_feature_names_out()
     weights = linear_weights(pipeline)
     order = np.argsort(weights)
@@ -40,7 +40,6 @@ def top_terms(pipeline: Pipeline, k: int = 20) -> dict[str, list[tuple[str, floa
 
 
 def explain(pipeline: Pipeline, text: str, k: int = 10) -> list[dict]:
-    """Local explanation: for one article the terms that moved its prediction the most."""
     vectorizer = pipeline.named_steps["tfidf"]
     row = vectorizer.transform([text])
     contributions = row.data * linear_weights(pipeline)[row.indices]

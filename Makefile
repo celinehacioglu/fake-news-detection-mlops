@@ -1,12 +1,20 @@
+# This file groups all the commands in the project under short names. 
+# Instead of typing out the full commands, simply type “make” followed by the command name. 
+# “make install” installs the necessary packages, and “make pipeline” runs the entire pipeline. 
+# Each step can also be run individually, for example, “make train” or “make evaluate”. “make serve” starts the API,
+# “make ui” starts the web interface, and “make docker” starts both together in Docker. “make simulate” and “make drift” test the drift monitor, 
+# and “make mlflow” displays the experiment logs. “make lint” and “make test” also check the code quality and tests.
+
+
 .PHONY: install pipeline ingest validate clean eda train ablation external evaluate \
         serve ui docker simulate drift mlflow lint test
 
-install:             ## exact versions from requirements.txt, then this package
+install:             
 	pip install -r requirements.txt
 	pip install --no-deps -e .
 
-# --- Pipeline ---------------------------------------------------------------
-pipeline:            ## run every stage that is out of date
+# Pipeline
+pipeline:            
 	dvc repro
 
 ingest:
@@ -33,27 +41,27 @@ external:
 evaluate:
 	python -m fakenews.models.evaluate
 
-# --- Serving ----------------------------------------------------------------
-serve:               ## API on http://localhost:8000 (interactive docs at /docs)
+# Serving 
+serve:               
 	uvicorn fakenews.serving.api:app --reload
 
-ui:                  ## web interface on http://localhost:8501
+ui:                
 	streamlit run app/streamlit_app.py
 
-docker:              ## API and web interface in containers
+docker:             
 	docker compose up --build
 
-# --- Operations -------------------------------------------------------------
-simulate:            ## replay 300 unseen articles against the running API
+# Operations 
+simulate:            
 	python -m fakenews.monitoring.simulate data/external/gossipcop.parquet --rows 300
 
-drift:               ## check the API's prediction log for data drift
+drift:              
 	python -m fakenews.monitoring.drift
 
-mlflow:              ## experiment tracking UI on http://localhost:5000
+mlflow:             
 	mlflow ui --backend-store-uri sqlite:///mlflow.db
 
-# --- Development ------------------------------------------------------------
+# Development
 lint:
 	ruff check .
 	ruff format --check .

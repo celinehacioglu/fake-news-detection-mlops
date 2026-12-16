@@ -1,9 +1,14 @@
-"""Stage 2 is to check the raw data before anything else gets built on it.
-
-If the file is not what we expect (wrong schema, wrong size, odd class balance etc.) then the
-stage fails with an error. It also produces a very short JSON report of the data quality metrics
-that the subsequent stages will need to know.
-"""
+# This file is the second step of the project. It checks the raw data before anything else is built
+# on top of it.
+# It deletes the extra row number column that comes with the CSV file.
+# Then, it examines the columns and their types, the number of rows, and the balance between real
+# and fake news.
+# If there is a problem, the step stops and returns an error. It also verifies which label
+# corresponds to real news.
+# The class that contains the “Reuters” tag more often must be the real news class. Since the labels
+# are reversed on the dataset page,
+# this check ensures that all subsequent results are not reversed. As final step,
+# it saves a brief report containing statistics such as missing values and duplicate rows.
 
 import json
 import logging
@@ -16,8 +21,7 @@ from fakenews.config import load_params, resolve
 
 logger = logging.getLogger(__name__)
 
-# Label convention for this project. The dataset card says it is the other way round
-# (0 = fake, 1 = real) but the data say otherwise. See check_label_semantics.
+
 REAL, FAKE = 0, 1
 
 RAW_SCHEMA = pa.DataFrameSchema(
@@ -31,18 +35,13 @@ RAW_SCHEMA = pa.DataFrameSchema(
 
 
 def load_raw(path: Path) -> pd.DataFrame:
-    """Read in the raw CSV and get rid of the unnamed index column that gets created with it."""
+
     df = pd.read_csv(path)
     return df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
 
 
 def check_label_semantics(df: pd.DataFrame) -> dict[str, float]:
-    """Work out which label value is 'real'.
 
-    Reuters is a real news source in this corpus so whichever class has the (Reuters) tag is the
-    real one. If that ever changed then all the metrics after this would be all the wrong way
-    round and no-one would be the wiser. Better to fail here.
-    """
     has_tag = df["text"].fillna("").str.contains("(Reuters)", regex=False)
     share = has_tag.groupby(df["label"]).mean()
     if share[REAL] <= share[FAKE]:
@@ -56,7 +55,7 @@ def check_label_semantics(df: pd.DataFrame) -> dict[str, float]:
 
 
 def build_report(df: pd.DataFrame) -> dict:
-    """Get the data quality numbers for the raw dataset."""
+
     text = df["text"].fillna("")
     return {
         "rows": int(len(df)),
@@ -74,7 +73,7 @@ def build_report(df: pd.DataFrame) -> dict:
 
 
 def validate() -> dict:
-    """Perform all the checks on the raw data and save the report."""
+
     params = load_params()
     cfg = params["validation"]
     df = load_raw(resolve(params["data"]["raw_path"]))

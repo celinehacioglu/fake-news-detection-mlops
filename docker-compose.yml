@@ -1,11 +1,15 @@
-# Start the API and the web interface together:  docker compose up --build
+# This file starts both the API and the web interface simultaneously using the 
+# “docker compose up --build” command. The API runs on port 8000, and the interface runs on port 8501.
+# The API writes prediction logs to the “logs” folder; the drift monitor reads these logs from there.
+# The interface waits until the API is ready, ensuring that users do not encounter a connection error.
+
 services:
   api:
     build: .
     ports:
       - "8000:8000"
     volumes:
-      - ./logs:/app/logs   # prediction log, read by the drift monitor
+      - ./logs:/app/logs
 
   ui:
     build:

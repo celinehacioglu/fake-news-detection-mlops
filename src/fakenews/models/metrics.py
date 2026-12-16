@@ -1,4 +1,4 @@
-"""Classification metrics shared by training and evaluation."""
+"""Classification metrics used by both training and evaluation."""
 
 import numpy as np
 from sklearn.metrics import (
@@ -11,7 +11,7 @@ from sklearn.metrics import (
 
 
 def classification_metrics(y_true, y_pred, y_score=None) -> dict[str, float]:
-    """Metrics with 'fake' (label 1) as the positive class."""
+    """Compute the metrics. 'fake' (label 1) is the positive class."""
     y_pred = np.asarray(y_pred).astype(int)
     metrics = {
         "accuracy": accuracy_score(y_true, y_pred),

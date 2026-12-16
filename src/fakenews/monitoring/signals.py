@@ -1,8 +1,8 @@
-"""Signals that describe an article without storing it.
+"""Signals that describe an article so the article itself doesn't have to be stored.
 
-The API logs these three numbers for every prediction, and the drift monitor
-compares their distribution with reference data. None of them needs a label,
-so they are available the moment an article arrives.
+The API logs these three numbers with every prediction. The drift monitor then compares the
+distribution of those three numbers against the reference data. No label is required for any of
+them so they're effectively there as soon as an article comes in.
 """
 
 import pandas as pd
@@ -12,11 +12,11 @@ SIGNALS = ["word_count", "oov_rate", "fake_probability"]
 
 
 def batch_signals(model: Pipeline, texts: pd.Series) -> pd.DataFrame:
-    """Compute the monitored signals for a batch of model inputs.
+    """Compute the batch of signals that we're monitoring for the model inputs.
 
-    - word_count: length of the article
-    - oov_rate: share of its words the model never saw in training
-    - fake_probability: the model's own output
+    - word_count: how long the article is
+    - oov_rate: the proportion of its words that were not in the training vocabulary
+    - fake_probability: what the model itself predicted
     """
     vectorizer = model.named_steps["tfidf"]
     analyzer, vocabulary = vectorizer.build_analyzer(), vectorizer.vocabulary_
@@ -35,7 +35,7 @@ def batch_signals(model: Pipeline, texts: pd.Series) -> pd.DataFrame:
 
 
 def article_signals(model: Pipeline, text: str) -> dict[str, float]:
-    """The monitored signals for a single article, as plain Python numbers."""
+    """Same signals for one article, returned as plain Python numbers."""
     row = batch_signals(model, pd.Series([text])).iloc[0]
     return {
         "word_count": int(row["word_count"]),

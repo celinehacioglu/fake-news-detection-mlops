@@ -1,7 +1,7 @@
-"""Replay a file of articles against the running API to simulate live traffic.
+"""Send a file of articles to the running API to simulate live traffic.
 
-The API logs one line of monitoring signals per request, so after a replay the
-drift monitor has a realistic batch to check.
+For each request the API will log a line of monitoring signals. After a replay you'll have a real
+batch in the log for the drift monitor to check.
 
 Usage:  python -m fakenews.monitoring.simulate data/external/gossipcop.parquet --rows 300
 """
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def replay(articles: pd.DataFrame, api_url: str) -> dict[str, int]:
-    """Send every article to POST /predict and count the outcomes."""
+    """POST each article to /predict and count what comes back."""
     outcome = {"accepted": 0, "rejected": 0}
     with requests.Session() as session:
         for article in articles.itertuples():

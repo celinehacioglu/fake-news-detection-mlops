@@ -1,5 +1,8 @@
-"""Exploratory data analysis: figures that describe the cleaned dataset and
-document the source artefacts found in the raw one."""
+"""Exploratory data analysis.
+
+Produces the plots for the cleaned dataset and indicates which source artefacts were present in
+the raw one.
+"""
 
 import logging
 
@@ -17,7 +20,7 @@ from fakenews.data.validate import FAKE, REAL
 logger = logging.getLogger(__name__)
 COLORS = {"Real": "#2a78d6", "Fake": "#e34948"}
 
-# (name, column, regular expression) for artefacts measured in the raw data
+# (name, column, regex) for each artefact I count in the raw data
 ARTIFACTS = [
     ("(Reuters) tag", "text_raw", r"\(Reuters\)"),
     ("Publisher in title", "title_raw", r"\s[-|]\s(?:The New York Times|Breitbart)\s*$"),
@@ -72,7 +75,7 @@ def plot_artifacts(df: pd.DataFrame, ax) -> None:
 
 
 def plot_top_terms(df: pd.DataFrame, ax_real, ax_fake, n: int = 15) -> None:
-    """Terms whose document frequency differs most between the classes."""
+    """Plot the terms that occur a lot more frequently in one class than in the other."""
     vectorizer = CountVectorizer(stop_words="english", min_df=50, binary=True, max_features=20000)
     matrix = vectorizer.fit_transform(df["text"])
     terms = vectorizer.get_feature_names_out()

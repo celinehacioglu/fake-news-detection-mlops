@@ -2,20 +2,25 @@
 
 [![CI](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml)
 
-A reproducible machine learning system that scores English news articles as real or fake:
-from raw data to a served, explained and monitored model.
+This is a machine learning system which scores English language news articles as real or
+fake. It's been built to be reproducible. It takes the raw data and builds a model which can
+then be served, explained and monitored.
+
+**Video demonstration:** [link to be added]
 
 ## The business problem
 
-Platforms and newsrooms receive far more articles than their fact-checkers can read. This
-project builds a triage tool for such a team. It ranks incoming articles by how strongly
-their wording resembles known unreliable sources, so that reviewers read the most suspicious
-ones first, and it shows which words produced each score.
+Platforms and newsrooms get vastly more articles than their fact checkers can possibly get
+through. This is a triage tool for the team. It ranks the articles as they come in according
+to how closely their language matches that of known unreliable sources. This enables the
+reviewers to prioritize the most suspect articles. The tool also shows which words went into
+each score.
 
-It is decision support, not an automatic verdict. A false alarm costs reviewer time and, if
-acted on without review, penalises a publisher unfairly; a miss lets a fake article through.
-The evaluation below shows where the scores can be trusted and where they cannot, and the
-system is built to make that boundary visible.
+This is a tool to assist in the decision making process, not to make a decision for you. A
+false alarm is a waste of reviewer time, and acting without review could unfairly penalize a
+publisher. A missed fake article is a missed opportunity to stop it. The evaluation below
+details where the scores are reliable and where they are not. The system is designed to make
+that boundary absolutely clear.
 
 ## Key results
 
@@ -28,10 +33,11 @@ system is built to make that boundary visible.
 | Does it work on short political claims (LIAR2)? | No. ROC-AUC 0.592, close to chance |
 | Can the system tell when it is out of its depth? | Yes. The drift monitor stays quiet on the test split and raises the alarm on GossipCop, without using any labels |
 
-The model works on news that resembles its training data and fails on news that does not. It
-learns the writing style of the sources in the corpus, not truthfulness. The recommendation
-that follows: suitable for a supervised pilot on the kind of news it was trained on, not for
-other domains and not for automated decisions.
+The model is very good at news that's similar to the training data, but it really doesn't do
+well on other types of news. It picks up the writing style of the sources in the data set, it
+doesn't learn whether the content is true or not. So it's appropriate for a supervised pilot
+on news that's of a similar nature to its training data. It's not appropriate for any other
+kind of news and it's not suitable for use in any form of automated decision making.
 
 ![Generalisation to unseen sources](reports/figures/generalisation.png)
 
@@ -80,17 +86,17 @@ The data are not stored in this repository. The ingestion stage downloads the fi
 verifies it against the published MD5 checksum.
 
 Label convention used here: `0 = real`, `1 = fake`. The dataset card states the opposite,
-but the data contradict it; the validation stage checks this on every run.
+but the data go against it; the validation stage confirms that on every run.
 
-Two further datasets are used only to test generalisation, never for training:
+Two further datasets are used only to test generalization, never for training:
 [GossipCop](https://huggingface.co/datasets/Jinyan1/GossipCop) (Shu et al., 2020; Su et al.,
 2023) and [LIAR2](https://huggingface.co/datasets/chengxuphd/liar2) (Xu and Kechadi, 2024).
-Fields, lineage and assumptions are documented in [docs/DATA.md](docs/DATA.md).
+Fields, lineages and assumptions are all documented in [docs/DATA.md](docs/DATA.md).
 
 ## Getting started
 
-Requires Python 3.12. Exact package versions are pinned in `requirements.txt`. The full
-pipeline takes about 10 minutes on a laptop and needs about 6 GB of memory.
+Requires Python 3.12. Exact package versions are pinned in `requirements.txt`. The pipeline
+takes about 10 minutes to run on a laptop and requires around 6 GB of memory.
 
 ```bash
 git clone https://github.com/celinehacioglu/fake-news-detection-mlops.git
@@ -128,11 +134,11 @@ Example request:
 ```bash
 curl -X POST http://localhost:8000/predict \
   -H "Content-Type: application/json" \
-  -d '{"title": "Senate passes budget bill", "text": "The Senate approved a two-year budget agreement early on Friday, sending the measure to the House of Representatives after a brief overnight lapse in government funding, lawmakers said."}'
+  -d '{"title": "Senate passes budget bill", "text": "The Senate passed a two year budget agreement early on Friday, sending it on to the House of Representatives after a very short overnight lapse in government funding."}'
 ```
 
-The response contains the label, the probability of the article being fake and the terms
-that contributed most to the decision.
+The response contains the label, the probability that the article is fake and the terms that
+were most responsible for the decision.
 
 ### 3. Monitor drift
 
@@ -157,15 +163,16 @@ make drift           # check the API's prediction log against the reference data
 
 ### Why the cleaning stage matters
 
-The raw corpus contains strings that reveal where an article was published rather than
-what it says. A classifier can exploit them without learning anything about the content.
+The raw dataset includes strings that show where an article was published. Rather than
+learning what the article is about, a classifier might simply use these cues.
 
 ![Source artefacts in the raw data](reports/figures/eda_source_artifacts.png)
 
-The cleaning stage removes these artefacts and keeps both versions of every article
-(`text_raw` and `text`), so their effect on model performance is measured on identical
-splits. Duplicates are removed before splitting, so no article appears in two sets. After
-cleaning, 60,836 of the 72,134 raw articles remain.
+The cleaning stage removes these artifacts and retains both the original and the cleaned
+version of each article. Both versions (`text_raw` and `text`) are kept, so their effect on
+model performance can be measured on identical splits. Duplicates are eliminated prior to
+splitting, so no article ends up in two sets. After cleaning, 60,836 of the 72,134 raw articles
+remain.
 
 ### Model selection
 
@@ -179,9 +186,9 @@ Best validation F1 of each model type, over four settings each:
 
 Only models trained on cleaned text can be released. Scores within 0.002 of the best are
 treated as a tie, because differences of that size are smaller than the variation between
-splits, and ties go to logistic regression: its predictions break down exactly into the
-contributions of single terms. A model is released only if its validation F1 is at least
-0.90.
+splits. In the case of a tie logistic regression is selected, as its predictions can be
+disaggregated precisely into the contribution of each individual term. A model is only
+released if its validation F1 is at least 0.90.
 
 ## Design decisions and their evidence
 
@@ -198,14 +205,14 @@ contributions of single terms. A model is released only if its validation F1 is 
 | Linear model on TF-IDF | Fine-tuned transformer | Explainable term by term, trains in under a minute on a laptop CPU, and the model file is 4.9 MB. Left as future work, with the caveat that a stronger model can also learn the shortcuts better |
 | Monitor batches, not single requests | Warn per request on unknown vocabulary | Only 34% of off-domain articles would be flagged individually; at batch level the shift is unmistakable (PSI 1.718 against a threshold of 0.2) |
 
-The ablation figures are in `reports/feature_ablation.json`.
+The ablation numbers are in `reports/feature_ablation.json`.
 
 ## Monitoring
 
-The API logs three signals for every prediction, never the article itself: its length, the
-share of its words unknown to the model, and the predicted probability. `make drift` compares
-their distribution with the validation split using the Population Stability Index (PSI above
-0.2 signals drift).
+The API logs three signals for each prediction (it never logs the article itself): the
+length, the proportion of words in the article which are unknown to the model and the
+predicted probability. `make drift` compares their distribution with the validation split
+using the Population Stability Index (PSI), with a PSI above 0.2 indicating drift.
 
 | Batch | Unknown-word rate (PSI) | Predicted probability (PSI) | Verdict |
 |---|---|---|---|
@@ -213,7 +220,7 @@ their distribution with the validation split using the Population Stability Inde
 | GossipCop | 1.718 | 1.980 | **Drift** |
 
 The monitor raises the alarm on exactly the dataset where the model fails, without needing
-any labels. What to do when it fires is described in the [runbook](docs/RUNBOOK.md).
+any labels. What to do when it fires is all in the [runbook](docs/RUNBOOK.md).
 
 ## Documentation
 
@@ -226,15 +233,16 @@ any labels. What to do when it fires is described in the [runbook](docs/RUNBOOK.
 
 ## Limitations
 
-- The model recognises style and source, not facts. It cannot verify a claim.
+- The model can tell the style and the source, it can't verify the claim.
 - The training data cover US politics from roughly 2015 to 2018 and are almost entirely in
   English.
-- Labels in the corpus are assigned per publisher, not per article.
-- Genuine articles from some publishers are flagged far more often than others
-  (see the model card).
-- Removing known artefacts does not remove every shortcut: outlet names inside sentences
-  ("told Reuters", "Breitbart News") are still among the strongest indicators of real news.
-  The external tests show how much dataset-specific signal remains.
+- The labels in the corpus are assigned on a publisher basis rather than on a per article
+  basis.
+- Genuine articles from some publishers are flagged much more often than those from others
+  (see the [model card](MODEL_CARD.md)).
+- Even after removing known artifacts, some shortcuts remain. For example, outlet names
+  inside sentences ("told Reuters", "Breitbart News") are still some of the most potent
+  indicators of real news. The external tests show how much dataset-specific signal remains.
 
 ## Project structure
 

@@ -1,16 +1,15 @@
-"""Stage 3: clean the raw dataset, remove source artefacts and create the splits.
+"""Stage 3: clean the raw data, strip the source artefacts, make the splits.
 
-The raw corpus contains strings that reveal where an article was published
-(for example the "(Reuters)" agency tag, which occurs in 61% of real and almost
-no fake articles). A model can reach a very high score by memorising those
-strings without learning anything about the content. This stage removes them,
-drops duplicates so that the same article cannot land in both the training
-and the test set, and assigns every article to the training, validation or
-test set.
+The raw corpus is full of strings that reveal the publisher. The most obvious of these is the
+(Reuters) tag: 61% of the real articles have it and virtually none of the fake ones do. A model
+could just learn to recognise these and get a very high score indeed without having to read a
+single word of the article so we simply strip them out at this stage. We also remove duplicates
+(as otherwise the same article could end up in both the train and test sets) and then go on to
+put each article into train, validation or test.
 
-Both versions of each article are kept (``*_raw`` and cleaned), so that the
-effect of the artefacts on model performance can be measured on identical
-splits.
+The raw version of each article is then kept alongside the cleaned version (``*_raw``) so that we
+can make a direct comparison on the same splits and see just how much value the artefacts
+actually had.
 """
 
 import hashlib
@@ -27,7 +26,9 @@ logger = logging.getLogger(__name__)
 
 
 def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, dict]:
-    """Apply all cleaning steps and return the cleaned frame with step counts."""
+    """Run every cleaning step. Returns the cleaned frame plus the number of rows each step
+    removed.
+    """
     counts = {"raw": len(df)}
 
     df = df.dropna(subset=["text"]).copy()
@@ -41,8 +42,8 @@ def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, di
     df = df[df["text"].str.len() >= min_text_chars]
     counts["after_dropping_short_texts"] = len(df)
 
-    # Duplicates: a text that appears with both labels is ambiguous and removed
-    # entirely; otherwise the first copy is kept.
+    # Duplicates: if the same text has both labels we can't tell which is right,
+    # so all copies go. Otherwise keep the first one.
     df["fingerprint"] = df["text"].map(fingerprint)
     labels_per_text = df.groupby("fingerprint")["label"].transform("nunique")
     counts["conflicting_label_rows"] = int((labels_per_text > 1).sum())
@@ -54,12 +55,11 @@ def clean_frame(df: pd.DataFrame, min_text_chars: int) -> tuple[pd.DataFrame, di
 
 
 def assign_split(key: str, val_size: float, test_size: float, seed: int) -> str:
-    """Decide the split of one article from a hash of its content.
+    """Pick the split for one article by hashing its content.
 
-    The hash turns the key into a stable position between 0 and 1. The same
-    article therefore always lands in the same set, no matter what else
-    changes in the data, which keeps results comparable when cleaning rules
-    are edited or new articles are added.
+    The hash is turned into a number between 0 and 1 which is constant for that article. So an
+    article will always be in the same set regardless of whether I've subsequently changed a
+    cleaning rule or added more data. Old and new results can then be compared.
     """
     digest = hashlib.md5(f"{seed}:{key}".encode()).hexdigest()
     position = int(digest, 16) % 10_000 / 10_000
@@ -71,7 +71,7 @@ def assign_split(key: str, val_size: float, test_size: float, seed: int) -> str:
 
 
 def split_frame(df: pd.DataFrame, val_size: float, test_size: float, seed: int):
-    """Split into training, validation and test sets by the hash of the raw text."""
+    """Split the frame into train, validation and test using the hash of the raw text."""
     split = df["text_raw"].map(
         lambda text: assign_split(fingerprint(text), val_size, test_size, seed)
     )
@@ -79,7 +79,7 @@ def split_frame(df: pd.DataFrame, val_size: float, test_size: float, seed: int):
 
 
 def reuters_share(df: pd.DataFrame, column: str) -> dict[str, float]:
-    """Share of articles per class that still contain the Reuters agency tag."""
+    """For each class, what fraction of the articles still have the Reuters tag in them?"""
     has_tag = df[column].str.contains("(Reuters)", regex=False)
     share = has_tag.groupby(df["label"]).mean()
     return {
@@ -89,7 +89,7 @@ def reuters_share(df: pd.DataFrame, column: str) -> dict[str, float]:
 
 
 def clean() -> dict:
-    """Run the cleaning stage end to end."""
+    """Run the full cleaning stage."""
     params = load_params()
     cfg = params["clean"]
 

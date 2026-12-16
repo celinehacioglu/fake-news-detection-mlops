@@ -1,14 +1,14 @@
 """Stage 5: evaluate the released model.
 
-The evaluation answers three questions, each one harder than the one before:
+Three questions here, getting progressively harder:
 
-1. How well does the model do on the held-out test split?
-2. How much of the score on raw text is owed to source artefacts?
-3. Does the model generalise to news from sources it has never seen?
+1. How good is the model on the held out test split?
+2. What proportion of the raw text score is actually just source artefacts?
+3. Does it still work on news from sources it has never seen?
 
-Headline metrics come with a 95% bootstrap confidence interval and with the
-spread across cross-validation folds. The test result is broken down by
-article length and by publisher.
+The main metrics are reported with a 95% bootstrap confidence interval and with the spread across
+the cross validation folds. The test result is also broken down by article length and by
+publisher.
 """
 
 import json
@@ -43,8 +43,8 @@ from fakenews.text import normalise
 logger = logging.getLogger(__name__)
 BLUE, RED, GREY = "#2a78d6", "#e34948", "#8a8f98"
 
-# Publishers that can be recognised in the raw data: (column, pattern).
-# Only real news carries such marks, so the breakdown exists for real news only.
+# Publishers we can spot in the raw data: (column, pattern).
+# Only real news has these marks, so this is a breakdown of real news only.
 PUBLISHERS = {
     "reuters": ("text_raw", r"\(Reuters\)"),
     "new_york_times": ("title_raw", r"\s[-|]\sThe New York Times\s*$"),
@@ -53,12 +53,12 @@ PUBLISHERS = {
 
 
 def share(values: np.ndarray) -> float | None:
-    """Mean of a boolean array rounded to four decimals; None for an empty group."""
+    """Mean of a boolean array, rounded to 4 decimal places. Returns None if the group is empty."""
     return round(float(values.mean()), 4) if len(values) else None
 
 
 def bootstrap_ci(labels, scores, n_samples: int, seed: int) -> dict[str, list[float]]:
-    """95% confidence intervals, obtained by resampling the evaluation set."""
+    """95% confidence intervals from resampling the evaluation set."""
     labels, scores = np.asarray(labels), np.asarray(scores)
     rng = np.random.default_rng(seed)
     samples = {"accuracy": [], "f1": [], "roc_auc": []}
@@ -75,11 +75,11 @@ def bootstrap_ci(labels, scores, n_samples: int, seed: int) -> dict[str, list[fl
 
 
 def review_coverage(labels, scores, budgets=(0.1, 0.2, 0.3, 0.4, 0.5)) -> dict[str, float]:
-    """Share of all fake articles found when only the top-scored articles are read.
+    """How many of the fake articles you'd find if you only read the top scored ones.
 
-    This is the figure a review team works with: with the capacity to read 20%
-    of the incoming articles, how many of the fake ones does it catch when it
-    reads in the order of the model's score? Reading at random finds 20%.
+    That's the metric that actually matters to a review team. Suppose they can only read 20% of
+    the stuff that comes in. If they read it in order of the model's score, what proportion of
+    the fakes would they catch? 20% if they were reading at random.
     """
     labels, scores = np.asarray(labels), np.asarray(scores)
     found = np.cumsum(labels[np.argsort(-scores, kind="stable")]) / labels.sum()
@@ -92,7 +92,7 @@ def review_coverage(labels, scores, budgets=(0.1, 0.2, 0.3, 0.4, 0.5)) -> dict[s
 
 
 def score(model, texts: pd.Series, labels: pd.Series, n_samples: int, seed: int) -> dict:
-    """Metrics of a model on one dataset, with confidence intervals."""
+    """Metrics for one model on one dataset (including confidence intervals)."""
     probabilities = model.predict_proba(texts)[:, 1]
     metrics = classification_metrics(labels, probabilities >= 0.5, probabilities)
     metrics["ci95"] = bootstrap_ci(labels, probabilities, n_samples, seed)
@@ -104,13 +104,13 @@ def score(model, texts: pd.Series, labels: pd.Series, n_samples: int, seed: int)
 def cross_validate(
     articles: pd.DataFrame, metadata: dict, tfidf: dict, folds: int, seed: int
 ) -> dict:
-    """Retrain the released configuration on several partitions of the corpus.
+    """Retrain the released config on several partitions of the corpus.
 
-    One split gives one number. Training and testing on several different
-    partitions shows how far that number moves by the luck of the split, which
-    is the yardstick for calling a difference between two models real. The
-    configuration was chosen on the validation split, which is part of this
-    data, so the result measures spread; it is not a second independent test.
+    A single split only gives you one number. By doing several splits you can see how much that
+    number varies just due to the way the split fell and that tells you how big a gap between two
+    models needs to be before you'd actually believe it. Note that the config was selected on the
+    validation split and that split is part of the data we're looking at. So this is only
+    measuring spread. It's not a second independent test.
     """
     texts, labels = build_input(articles, "clean"), articles["label"]
     splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
@@ -138,19 +138,19 @@ def cross_validate(
 
 
 def majority_baseline(labels: pd.Series) -> dict[str, float]:
-    """Always predict the most frequent class: the score any model must beat."""
+    """Always predict the most common class. That's the baseline you have to beat."""
     majority = int(labels.mean() >= 0.5)
     return classification_metrics(labels, np.full(len(labels), majority))
 
 
 def reuters_rule(test: pd.DataFrame) -> dict[str, float]:
-    """One-line 'classifier': an article is real if it carries the Reuters tag."""
+    """A one line 'classifier' (if the article has the Reuters tag then it's real)."""
     predictions = np.where(test["text_raw"].str.contains("(Reuters)", regex=False), REAL, FAKE)
     return classification_metrics(test["label"], predictions)
 
 
 def by_length(predictions: np.ndarray, test: pd.DataFrame) -> dict[str, dict]:
-    """Accuracy for short, medium and long articles."""
+    """Accuracy on short, medium and long articles separately."""
     words = test["text"].str.split().str.len()
     buckets = pd.cut(words, [0, 150, 500, np.inf], labels=["under_150", "150_to_500", "over_500"])
     correct = predictions == test["label"].to_numpy()
@@ -164,10 +164,10 @@ def by_length(predictions: np.ndarray, test: pd.DataFrame) -> dict[str, dict]:
 
 
 def by_publisher(predictions: np.ndarray, test: pd.DataFrame) -> dict[str, dict]:
-    """For real news: how often is each publisher's reporting correctly accepted?
+    """Real news only: how often does the model accept each publisher's reporting as real?
 
-    A low value means the model tends to flag that publisher's genuine articles
-    as fake, which is the error with the highest cost for a publisher.
+    If the value is low then the model is constantly flagging that publisher's real articles as
+    fake. That's the worst kind of error for a publisher.
     """
     publisher = pd.Series("other", index=test.index)
     for name, (column, pattern) in PUBLISHERS.items():
@@ -183,12 +183,11 @@ def by_publisher(predictions: np.ndarray, test: pd.DataFrame) -> dict[str, dict]
 def near_duplicate_check(
     predictions: np.ndarray, train: pd.DataFrame, test: pd.DataFrame, n_chars: int = 300
 ) -> dict:
-    """Robustness check for leakage that exact deduplication cannot catch.
+    """Check for leakage that exact deduplication misses.
 
-    A test article counts as a near-duplicate if it shares its title, its
-    opening or its ending (the first or last 300 normalised characters) with
-    any training article. The check reports how many there are and what the
-    accuracy would be without them.
+    A test article is treated as a near-duplicate if its title, its opening or its ending (first
+    or last 300 normalised characters) is the same as in some training article. Reports how many
+    of these there are and what the accuracy is when they are left out.
     """
 
     def keys(df: pd.DataFrame) -> list[pd.Series]:
@@ -208,7 +207,7 @@ def near_duplicate_check(
 
 
 def confident_errors(probabilities: np.ndarray, test: pd.DataFrame, k: int = 5) -> dict:
-    """The mistakes the model is most sure about, for reading by a human."""
+    """The errors where the model was most confident. For a human to read through."""
     frame = test.assign(probability=probabilities)
     flagged = frame[(frame["label"] == REAL) & (frame["probability"] >= 0.5)]
     missed = frame[(frame["label"] == FAKE) & (frame["probability"] < 0.5)]
@@ -237,7 +236,7 @@ def plot_confusion(matrix: np.ndarray, path) -> None:
 
 
 def plot_generalisation(report: dict, path) -> None:
-    """ROC-AUC on each dataset with its confidence interval; 0.5 is chance."""
+    """Plot ROC-AUC per dataset with its confidence interval. 0.5 is chance."""
     names = [
         "WELFake test\n(same sources)",
         "GossipCop\n(celebrity news)",
@@ -280,7 +279,7 @@ def plot_top_terms(terms: dict, path, n: int = 15) -> None:
 
 
 def log_to_released_run(params: dict, metadata: dict, report: dict) -> None:
-    """Attach the test results to the MLflow run of the released model."""
+    """Log the test results to the MLflow run for the released model."""
     mlflow.set_tracking_uri(params["train"]["tracking_uri"])
     released, folds = report["test"]["released_model"], report["cross_validation"]
     try:
@@ -292,7 +291,7 @@ def log_to_released_run(params: dict, metadata: dict, report: dict) -> None:
             for name, result in report["external"].items():
                 mlflow.log_metric(f"{name}_roc_auc", result["model"]["roc_auc"])
             mlflow.log_artifact(str(resolve(params["evaluate"]["report_path"])))
-            # The run description points to the model card, which is versioned with the code.
+            # The run description links to the model card (which is in git with the code).
             mlflow.set_tag(
                 "mlflow.note.content",
                 "Released model. Intended use, limits and results by segment are described "
@@ -321,9 +320,9 @@ def evaluate() -> dict:
 
     report = {
         "test": {
-            # Question 1: the headline result.
+            # Question 1: the main result.
             "released_model": score(model, build_input(test, "clean"), labels, n_samples, seed),
-            # Question 2: what the artefacts are worth.
+            # Question 2: how much the artefacts add.
             "raw_model_on_raw_text": score(
                 raw_model, build_input(test, "raw"), labels, n_samples, seed
             ),
@@ -353,7 +352,7 @@ def evaluate() -> dict:
         "external": {},
     }
 
-    # Question 3: unseen sources.
+    # Question 3: sources the model has not seen.
     for name in ("gossipcop", "liar2"):
         external = pd.read_parquet(resolve(params["external"]["output_dir"]) / f"{name}.parquet")
         report["external"][name] = {

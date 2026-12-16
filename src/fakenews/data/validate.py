@@ -1,8 +1,8 @@
-"""Stage 2: validate the raw dataset before anything is built on top of it.
+"""Stage 2 is to check the raw data before anything else gets built on it.
 
-The stage fails loudly if the file does not look like the dataset we expect
-(schema, size, class balance) and writes a small JSON report with the data
-quality figures that later stages have to deal with.
+If the file is not what we expect (wrong schema, wrong size, odd class balance etc.) then the
+stage fails with an error. It also produces a very short JSON report of the data quality metrics
+that the subsequent stages will need to know.
 """
 
 import json
@@ -16,8 +16,8 @@ from fakenews.config import load_params, resolve
 
 logger = logging.getLogger(__name__)
 
-# Label convention used in this project. The dataset card states the opposite
-# (0 = fake, 1 = real), but the data contradict it: see check_label_semantics.
+# Label convention for this project. The dataset card says it is the other way round
+# (0 = fake, 1 = real) but the data say otherwise. See check_label_semantics.
 REAL, FAKE = 0, 1
 
 RAW_SCHEMA = pa.DataFrameSchema(
@@ -31,17 +31,17 @@ RAW_SCHEMA = pa.DataFrameSchema(
 
 
 def load_raw(path: Path) -> pd.DataFrame:
-    """Read the raw CSV and drop the unnamed index column it ships with."""
+    """Read in the raw CSV and get rid of the unnamed index column that gets created with it."""
     df = pd.read_csv(path)
     return df.drop(columns=[c for c in df.columns if c.startswith("Unnamed")])
 
 
 def check_label_semantics(df: pd.DataFrame) -> dict[str, float]:
-    """Verify which label value means 'real'.
+    """Work out which label value is 'real'.
 
-    Reuters is a real-news source in this corpus, so the class that contains
-    the "(Reuters)" agency tag must be the real one. If this ever flips, every
-    metric downstream would silently be inverted, so we fail here instead.
+    Reuters is a real news source in this corpus so whichever class has the (Reuters) tag is the
+    real one. If that ever changed then all the metrics after this would be all the wrong way
+    round and no-one would be the wiser. Better to fail here.
     """
     has_tag = df["text"].fillna("").str.contains("(Reuters)", regex=False)
     share = has_tag.groupby(df["label"]).mean()
@@ -56,7 +56,7 @@ def check_label_semantics(df: pd.DataFrame) -> dict[str, float]:
 
 
 def build_report(df: pd.DataFrame) -> dict:
-    """Collect the data quality figures of the raw dataset."""
+    """Get the data quality numbers for the raw dataset."""
     text = df["text"].fillna("")
     return {
         "rows": int(len(df)),
@@ -74,7 +74,7 @@ def build_report(df: pd.DataFrame) -> dict:
 
 
 def validate() -> dict:
-    """Run all checks on the raw dataset and write the report."""
+    """Perform all the checks on the raw data and save the report."""
     params = load_params()
     cfg = params["validation"]
     df = load_raw(resolve(params["data"]["raw_path"]))

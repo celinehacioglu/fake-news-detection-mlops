@@ -1,13 +1,13 @@
 """Data drift monitoring.
 
-Compares incoming articles with reference data on the three signals defined in
-signals.py. The reference is the validation split: data from the training
-distribution that the model did not learn from, so its predictions there look
-like predictions on live data that has not drifted.
+Takes the incoming articles and compares them against the reference data (the validation split)
+on the three signals from signals.py. The reference data is from the training distribution but
+the model didn't learn from it so the predictions on it are going to be the sort of predictions
+you'd expect to see for live predictions when nothing has drifted.
 
-Each signal is summarised with the Population Stability Index (PSI). By common
-convention a PSI above 0.2 indicates a significant shift; at that point the
-model should be re-evaluated on fresh labelled data before it is trusted.
+Each signal gets a single Population Stability Index (PSI) value. The standard rule of thumb is
+that if the PSI is over 0.2 then there's a significant shift. In that case the model needs to be
+re-evaluated on fresh labelled data before it can be trusted again.
 
 Usage:
     python -m fakenews.monitoring.drift                                   # the API's prediction log
@@ -31,22 +31,23 @@ logger = logging.getLogger(__name__)
 
 
 def psi(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> float:
-    """Population Stability Index between two samples of one variable.
+    """Population Stability Index for one variable between two samples.
 
-    The reference is cut into bins of equal population; PSI grows with the
-    difference between the share of each sample that falls into every bin.
+    The reference sample is binned up with the same number of points in each bin. The greater the
+    discrepancy between the two samples in terms of how many fall into each bin, the higher the
+    PSI.
     """
     cuts = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)[1:-1]))
     edges = np.concatenate(([-np.inf], cuts, [np.inf]))
     ref_share = np.histogram(reference, edges)[0] / len(reference)
     cur_share = np.histogram(current, edges)[0] / len(current)
-    # empty bins would make the logarithm undefined
+    # an empty bin would mean log(0), so avoid that
     ref_share, cur_share = np.clip(ref_share, 1e-4, None), np.clip(cur_share, 1e-4, None)
     return float(np.sum((cur_share - ref_share) * np.log(cur_share / ref_share)))
 
 
 def drift_report(reference: pd.DataFrame, current: pd.DataFrame, threshold: float) -> dict:
-    """PSI per signal and an overall verdict."""
+    """PSI for each signal plus an overall verdict."""
     signals = {}
     for name in SIGNALS:
         value = psi(reference[name].to_numpy(), current[name].to_numpy())
@@ -65,10 +66,11 @@ def drift_report(reference: pd.DataFrame, current: pd.DataFrame, threshold: floa
 
 
 def load_current(path: Path, model) -> pd.DataFrame:
-    """Signals of the batch to check.
+    """Get the signals for the batch we're interested in.
 
-    A .jsonl file is the API's prediction log, which already holds the signals.
-    A .parquet file holds articles (title, text), for which they are computed.
+    If it's a .jsonl file it's going to be the API's prediction log and the signals are already
+    in there. If it's a .parquet file it will contain the articles (title and text) and the
+    signals are derived from that.
     """
     if path.suffix == ".jsonl":
         return pd.read_json(path, lines=True)[SIGNALS]

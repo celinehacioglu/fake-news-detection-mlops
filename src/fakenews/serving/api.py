@@ -1,4 +1,4 @@
-"""REST API that serves the released model.
+"""REST API for the released model.
 
 Run locally with:  uvicorn fakenews.serving.api:app --reload
 """
@@ -22,9 +22,9 @@ from fakenews.monitoring.signals import article_signals
 from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, strip_artifacts
 
 logger = logging.getLogger(__name__)
-MIN_WORDS = 20  # below this the model has too little text to work with
+MIN_WORDS = 20  # shorter than this and the model does not have enough text to go on
 
-# Filled once at start-up; kept in a dict so tests can inject a small model.
+# Loaded once at startup. It's a dict so the tests can swap in a small model.
 state: dict = {}
 
 
@@ -49,7 +49,7 @@ class Prediction(BaseModel):
 
 
 def load_artifacts() -> None:
-    """Load the model and its metadata from the paths in params.yaml."""
+    """Load the model and its metadata. The paths are taken from params.yaml."""
     params = load_params()
     state["model"] = joblib.load(resolve(params["train"]["model_path"]))
     state["metadata"] = json.loads(resolve(params["train"]["metadata_path"]).read_text())
@@ -58,9 +58,8 @@ def load_artifacts() -> None:
 
 
 def log_prediction(signals: dict, label: str) -> None:
-    """Append one line per prediction for the drift monitor.
-
-    The article itself is never stored: only the three monitoring signals.
+    """One line per prediction for the drift monitor. The article text is never saved, only the
+    three monitoring signals.
     """
     log_path: Path | None = state.get("log_path")
     if log_path is None:
@@ -103,7 +102,7 @@ def model_info() -> dict:
 
 @app.post("/predict", response_model=Prediction)
 def predict(article: Article) -> Prediction:
-    # Apply exactly the cleaning used for the training data.
+    # Clean the text in the same manner as the training data was cleaned.
     title = strip_artifacts(article.title, TITLE_PATTERNS)
     text = strip_artifacts(article.text, TEXT_PATTERNS)
     body_words = len(text.split())

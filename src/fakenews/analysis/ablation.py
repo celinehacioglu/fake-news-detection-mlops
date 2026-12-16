@@ -1,8 +1,9 @@
-"""Feature ablation: evidence for the TF-IDF settings in params.yaml.
+"""Feature ablation.
 
-Each variant changes one setting, retrains the released classifier on the
-training split and scores it on the validation split. The test split is not
-touched: these figures justify design choices, they are not results.
+This is where I check that the TF-IDF settings in params.yaml are actually worth having. I'll
+change one setting, retrain the released classifier on the training split and score it on the
+validation split. The test split is left out of this as those numbers are purely there to support
+the design decisions. They're not results.
 """
 
 import json
@@ -17,7 +18,7 @@ from fakenews.models.train import build_classifier, build_vectorizer
 
 logger = logging.getLogger(__name__)
 
-# name -> the one TfidfVectorizer setting that differs from params.yaml
+# name -> the single TfidfVectorizer setting that is different from params.yaml
 VARIANTS = {
     "as_configured": {},
     "single_words_only": {"ngram_range": (1, 1)},

@@ -1,9 +1,9 @@
-"""Stage 4: train the candidate models, track every run and release the best one.
+"""Stage 4: train the candidate models, log every run, release the best one.
 
-Each candidate is trained on two versions of the same split: the raw text and
-the cleaned text. Comparing the two shows how much of the raw score comes from
-source artefacts. Hyperparameters are chosen on the validation split, and only
-models trained on cleaned text can be released.
+Each candidate is trained twice on the same split (once on raw text, once on cleaned text). The
+gap between the two scores is the contribution of the source artefacts. Hyperparameters are
+selected on the validation split. A model can only be released if it was trained on the cleaned
+text.
 """
 
 import itertools
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 def build_vectorizer(tfidf: dict) -> TfidfVectorizer:
-    """Turn text into TF-IDF features over words and short phrases."""
+    """TF-IDF features from single words and short n-grams."""
     return TfidfVectorizer(
         lowercase=True,
         stop_words="english",
@@ -45,37 +45,37 @@ def build_vectorizer(tfidf: dict) -> TfidfVectorizer:
 
 
 def build_classifier(name: str, settings: dict, seed: int):
-    """Create an untrained classifier from its name and hyperparameters."""
+    """Build an untrained classifier given its name and hyperparameters."""
     if name == "naive_bayes":
         return MultinomialNB(alpha=settings["alpha"])
     if name == "logistic_regression":
         return LogisticRegression(C=settings["C"], max_iter=1000, random_state=seed)
     if name == "linear_svm":
-        # LinearSVC has no probabilities, so it is wrapped in a calibrator.
+        # LinearSVC can't produce probabilities so it gets fed into a calibrator.
         svm = LinearSVC(C=settings["C"], random_state=seed)
         return CalibratedClassifierCV(svm, cv=3)
     raise ValueError(f"Unknown model: {name}")
 
 
 def build_pipeline(name: str, settings: dict, tfidf: dict, seed: int) -> Pipeline:
-    """TF-IDF features followed by a linear classifier."""
+    """TF-IDF features, then a linear classifier on top."""
     return Pipeline(
         [("tfidf", build_vectorizer(tfidf)), ("classifier", build_classifier(name, settings, seed))]
     )
 
 
 def expand_grid(grid: dict[str, list]) -> list[dict]:
-    """Every combination of the listed values: {"C": [1, 10]} -> [{"C": 1}, {"C": 10}]."""
+    """All combinations of the given values: {"C": [1, 10]} -> [{"C": 1}, {"C": 10}]."""
     names = list(grid)
     return [dict(zip(names, values, strict=True)) for values in itertools.product(*grid.values())]
 
 
 def select_best(runs: list[dict], metric: str, tolerance: float, prefer: list[str]) -> dict:
-    """Pick the run to release among the models trained on cleaned text.
+    """Choose which run to release from the models trained on the cleaned text.
 
-    Scores within ``tolerance`` of the best one are treated as a tie, because
-    such differences are smaller than the noise of the validation split. Among
-    tied runs the model type listed first in ``prefer`` wins.
+    If a score is within ``tolerance`` of the best score we call it a tie (a gap that small is
+    less than the noise in the validation split). When there is a tie we go with the model type
+    that comes first in ``prefer``.
     """
     candidates = [run for run in runs if run["variant"] == "clean"]
     top_score = max(run[metric] for run in candidates)
@@ -84,7 +84,7 @@ def select_best(runs: list[dict], metric: str, tolerance: float, prefer: list[st
 
 
 def check_quality_gate(run: dict, metric: str, minimum: float) -> None:
-    """Refuse to release a model that misses the agreed minimum score."""
+    """Halt the release if the model is below the agreed minimum score."""
     if run[metric] < minimum:
         raise RuntimeError(
             f"Quality gate failed: validation {metric} is {run[metric]:.4f}, "
@@ -93,7 +93,7 @@ def check_quality_gate(run: dict, metric: str, minimum: float) -> None:
 
 
 def git_commit() -> str:
-    """Current commit hash, recorded with the model for traceability."""
+    """Current commit hash. Saved with the model so it can be traced later."""
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"], cwd=PROJECT_ROOT, text=True
@@ -103,7 +103,7 @@ def git_commit() -> str:
 
 
 def train() -> dict:
-    """Run all experiments and release the selected model."""
+    """Run all the experiments and then release the model you've chosen."""
     params = load_params()
     cfg = params["train"]
     seed = params["clean"]["seed"]
@@ -117,7 +117,7 @@ def train() -> dict:
 
     runs, fitted = [], {}
     for variant in cfg["variants"]:
-        # The text is vectorised once per variant; every candidate reuses the features.
+        # Vectorise the text once per variant and allow each candidate to re-use the features.
         vectorizer = build_vectorizer(cfg["tfidf"])
         x_train = vectorizer.fit_transform(build_input(train_df, variant))
         x_val = vectorizer.transform(build_input(val_df, variant))
@@ -157,7 +157,7 @@ def train() -> dict:
     model_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, model_path)
 
-    # The same model and settings trained on raw text, kept for the evaluation stage only.
+    # Same model, same settings, just trained on raw text. Only the evaluation stage requires it.
     raw_twin = next(
         run
         for run in runs
@@ -166,15 +166,15 @@ def train() -> dict:
     )
     joblib.dump(fitted[raw_twin["run_id"]], resolve(cfg["raw_model_path"]))
 
-    # Register the model in the run that produced it and mark that version as released.
+    # Register the model under the run that produced it and flag that version as released.
     with mlflow.start_run(run_id=best["run_id"]):
         mlflow.set_tag("released", "true")
         info = mlflow.sklearn.log_model(
             model,
             name="model",
             registered_model_name=cfg["registered_name"],
-            # cloudpickle instead of the default skops format, which takes minutes
-            # to serialise a vocabulary of this size
+            # Using cloudpickle here. The default skops format needs minutes
+            # to serialise a vocabulary this big.
             serialization_format="cloudpickle",
         )
     version = int(info.registered_model_version)
@@ -205,7 +205,7 @@ def train() -> dict:
     }
     resolve(cfg["metadata_path"]).write_text(json.dumps(metadata, indent=2) + "\n")
 
-    # Run ids are random, so they are left out of the report that is kept in git.
+    # Run ids are random so I don't include them in the report that goes into git.
     report = {
         "runs": [{k: v for k, v in run.items() if k != "run_id"} for run in runs],
         "selected": {"model": best["model"], "settings": best["settings"], "variant": "clean"},

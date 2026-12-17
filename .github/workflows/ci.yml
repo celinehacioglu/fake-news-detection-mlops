@@ -1,8 +1,4 @@
-# This file defines automated checks with GitHub Actions.
-# Every time code is pushed to GitHub or a pull request is created, GitHub runs these checks automatically.
-# First, Python 3.12 is installed, and the packages listed in "requirements.txt" are installed. 
-# Then, by using ruff, the code’s formatting is checked,  64 tests are run using pytest, and finally, 
-# the DVC pipeline definition is verified. If any step fails, the CI badge in the README turns red.
+# Checks that run on GitHub after every push: code style with ruff, then the unit tests.
 
 name: CI
 

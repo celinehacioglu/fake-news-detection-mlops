@@ -1,16 +1,6 @@
 """
-This file runs the trained model as a web service. The model loads once when the program opens.
-There are three endpoints. “Health” indicates whether the service is running.
-“Model Info” displays the model type, its score, and the code version used to train it.
-“Predict” takes a news article and predicts whether it is real or fake. As a first step,
-the news article is cleaned using the rules from the training data. If it is shorter than 20 words,
-no prediction is made, because
-such a short text is ot sufficient to make a decision. The response includes the result, the
-probability of it being fake,
-and the words that most influenced the decision. For each prediction, only three numbers are saved,
-not the news article itself.
-These three are length, the ratio of words the model does not recognize, and the probability. The
-drift monitor uses these records.
+The API. It loads the model once and offers three endpoints: /health, /model-info and
+/predict. Each prediction is logged without the article text.
 """
 
 import json

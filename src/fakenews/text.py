@@ -1,15 +1,6 @@
 """
-This file contains all the rules used to clean up news articles.
-The same rules are used both when training the model and in the API, so new incoming news articles
-are cleaned up in the same way.
-The first list contains items to be removed from the news text: the “(Reuters)” tag, links, tweets,
-photo credits, and author notes, among others.
-These reveal the source of the news, so they are removed.
-The second list contains items to be removed from the headline: the publisher’s name at the end of
-the headline and tags such as [VIDEO].
-The functions at the bottom apply these rules and generate a unique identifier (hash) for each news
-article.
-This identifier makes it possible to find duplicate copies of the same news article.
+The cleaning rules. They remove strings that reveal the publisher, and they are used both
+in training and in the API.
 """
 
 import hashlib

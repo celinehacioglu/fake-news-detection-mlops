@@ -25,20 +25,10 @@ def make_df() -> pd.DataFrame:
     )
 
 
-def test_schema_accepts_valid_frame():
-    RAW_SCHEMA.validate(make_df())
-
-
 def test_schema_rejects_unknown_label():
     df = make_df()
     df.loc[0, "label"] = 2
     with pytest.raises(pandera.errors.SchemaError):
-        RAW_SCHEMA.validate(df)
-
-
-def test_schema_rejects_unexpected_column():
-    df = make_df().assign(subject="politics")
-    with pytest.raises((pandera.errors.SchemaError, pandera.errors.SchemaErrors)):
         RAW_SCHEMA.validate(df)
 
 

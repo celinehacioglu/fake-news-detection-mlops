@@ -1,18 +1,9 @@
-# This file stores all of the project’s settings in one place. 
-# So there are no fixed numbers in the code. Each section belongs to a step in the pipeline. 
-# The “Data” section shows where the dataset was downloaded from and the checksum used to verify that the file is correct.
-# The “Validation” and “Clean” sections check the raw data, remove very short news articles,
-# and split the data into 70% training, 15% validation, and 15% test sets. The Train section lists the models tested and the values tried for each,
-# explains how the best model was selected, and specifies the minimum score required for the model to be released. 
-# The External section provides two external datasets used solely for testing. 
-# The final sections configure evaluation and the drift monitor. If you want to change something, simply edit this file.
+# All settings of the project in one place. Each section belongs to one pipeline stage.
 
 data:
     
-# The WELFake dataset comes from Kaggle:
-# https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification
-# Kaggle serves public datasets as a zip archive without a login, so no account or token is needed.
-# The CSV file inside the archive is checked against the checksum below.
+# WELFake from Kaggle: https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification
+# No account or token is needed. The CSV inside the zip is checked against the checksum below.
   url: https://www.kaggle.com/api/v1/datasets/download/saurabhshahane/fake-news-classification
   archive_member: WELFake_Dataset.csv
   md5: 73c9675a4b3d09f86a6933d0b8d7d908

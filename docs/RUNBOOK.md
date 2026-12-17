@@ -1,24 +1,15 @@
 # Runbook
 
-How to run, retrain, release and monitor the system, and what to do when something breaks.
-Written for someone who has not worked on the project before. Last reviewed: 2026-12-06.
+This page explains how to run, retrain and monitor the system, and what to do when something
+goes wrong. It is written for someone who is new to the project. Last reviewed: 2026-12-18.
 
-**Owner and contact.** Repository maintainer,
-[@celinehacioglu](https://github.com/celinehacioglu). Questions and incidents: open an issue
-in the repository.
+Owner: [@celinehacioglu](https://github.com/celinehacioglu). For questions, open an issue in
+the repository.
 
-## 1. Environment
+## 1. Set up
 
-| | |
-|---|---|
-| Python | 3.12 (training used 3.12.15) |
-| Packages | Exact versions in `requirements.txt`; scikit-learn 1.9.1 |
-| Developed on | macOS 26, Apple Silicon, 36 GB RAM |
-| Also verified on | Linux (`python:3.12-slim` containers and the GitHub Actions runner) |
-| Resources | The full pipeline takes about 10 minutes on a laptop and needs about 6 GB of free memory and 2 GB of disk |
-| Network | Needed once for the downloads from kaggle.com and huggingface.co |
-
-Set up a fresh machine:
+You need Python 3.12. The exact package versions are in `requirements.txt`. The full pipeline
+takes about 10 minutes on a laptop and needs an internet connection once, for the downloads.
 
 ```bash
 git clone https://github.com/celinehacioglu/fake-news-detection-mlops.git
@@ -28,93 +19,70 @@ make install
 make test
 ```
 
-To change a dependency, edit `pyproject.toml` and regenerate the lock file with the command
-shown in the first lines of `requirements.txt`. Commit both files together.
+## 2. Run
 
-**What a rerun reproduces.** On a fresh clone, `make pipeline` rebuilds every report and
-figure byte for byte (checked on 2026-12-03). `dvc.lock` still changes after such a run:
-`models/metadata.json` records the time and the MLflow run of each training, and the model
-files contain a memory address written by scikit-learn, so their hashes differ between runs
-although the models are numerically identical.
+```bash
+make pipeline   # download, clean, train and evaluate
+make serve      # start the API at http://localhost:8000
+make ui         # start the web interface at http://localhost:8501
+make drift      # check the prediction log for drift
+```
 
-## 2. Retrain and release
+`make pipeline` only reruns the stages that are affected by a change. On a fresh copy of the
+project it rebuilds the same reports and figures.
 
-Retrain when the data change, when the code of a pipeline stage changes, or when the drift
-monitor raises an alarm and newly labelled data are available.
+## 3. Retrain and release
 
-1. **Point to the data.** For a new version of the corpus, set `data.url` and `data.md5` in
-   `params.yaml`, and `validation.expected_rows` to the new size. The data window is whatever
-   that file covers; the current one covers roughly 2015 to 2018.
-2. **Run the pipeline.** `make pipeline`. Only stages affected by the change run again.
-3. **Automatic checks.** The run stops by itself if
-   - a download does not match its checksum (`ingest`, `external`),
-   - the schema, size, class balance or label direction is wrong (`validate`),
-   - the best model scores below `train.quality_gate.min_score` on the validation split
-     (`train`). In that case no model is written and nothing is registered.
-4. **Review before approving.** Compare `reports/evaluation.json` with the committed version
-   (`git diff reports/` or `dvc metrics diff`). Approve only if
-   - test accuracy is not lower than the previous release by more than the spread between
-     cross-validation folds,
-   - the results by publisher have not become more uneven,
-   - `reports/drift_test.json` says `stable` and `reports/drift_gossipcop.json` says `drift`.
-     These two files prove the monitor on data with a known answer.
-5. **Record the release.** Update `MODEL_CARD.md` and `CHANGELOG.md` with the new figures and
-   the reason for the change. Commit them together with `params.yaml`, `dvc.lock` and
-   `reports/`. Tag the commit: `git tag v1.1.0 && git push --tags`.
-6. **Ship.** `make docker` rebuilds the API image with the new model.
+Retrain when the data change, when the code of a stage changes, or when the drift monitor
+raises an alarm and new labelled data are available.
 
-Training registers the model in MLflow as a new version of `fake-news-classifier` and moves
-the alias `production` to it. `make mlflow` shows every run; the released one carries the tag
-`released = true`, its test metrics, the evaluation report and a pointer to the model card.
+1. **Point to the new data.** Change `data.url`, `data.md5` and `validation.expected_rows` in
+   `params.yaml`.
+2. **Run** `make pipeline`.
+3. **The pipeline stops by itself** if a checksum is wrong, if the data do not look as
+   expected, or if the best model scores below 0.90 on the validation data. In that case no
+   model is released.
+4. **Check the results.** Compare `reports/evaluation.json` with the previous version
+   (`git diff reports/`). The test accuracy should not be clearly lower, and the results by
+   publisher should not be more uneven.
+5. **Record the release.** Update `MODEL_CARD.md` and `CHANGELOG.md`, commit them together
+   with `params.yaml`, `dvc.lock` and `reports/`, and tag the commit.
+6. **Ship.** `make docker` rebuilds the API with the new model.
 
-**Roll back.** Check out the previous tag and run `dvc checkout` if the cache still holds
-that model, otherwise `make pipeline`. Then rebuild the image.
+Each training registers a new version in MLflow and moves the alias `production` to it.
+`make mlflow` shows all runs. To go back, check out the previous tag and run the pipeline
+again.
 
-## 3. Monitoring and alerts
+## 4. Monitoring
 
-| What | Where | Alert when |
+| What | Where to look |
+|---|---|
+| Is the service up? | `GET /health` |
+| Which model is live? | `GET /model-info` |
+| What was predicted? | `logs/predictions.jsonl` (three numbers per request, never the text) |
+| Has the incoming news changed? | `make drift` writes `reports/drift_predictions.json` |
+
+The monitor compares three numbers with the validation data: the length of the article, the
+share of unknown words and the score. If the PSI of any of them is above 0.2, the status is
+`drift`. With fewer than 100 predictions it gives no verdict.
+
+**When the alarm fires**
+
+1. Tell the reviewers that the scores are not reliable for the new articles.
+2. Look at the report. A high `oov_rate` means new vocabulary or another language.
+3. Label a sample of the recent articles and test the model on it.
+4. If the accuracy has dropped, retrain with data from the new source (section 3).
+
+## 5. Common problems
+
+| Message | Cause | What to do |
 |---|---|---|
-| Service is up | `GET /health`; Docker health check every 30 seconds | No answer: Docker marks the container unhealthy |
-| Which model is live | `GET /model-info` | – |
-| Inputs and outputs of every prediction (three signals, never the text) | `logs/predictions.jsonl` | – |
-| Data drift | `make drift` writes `reports/drift_predictions.json` | PSI above 0.2 on any signal: status `drift` |
-
-The three signals are the article length, the share of words unknown to the model and the
-predicted probability. The reference is the validation split. With fewer than 100 logged
-predictions the status is `insufficient_data` and no verdict is given.
-
-Run `make drift` on a schedule, for example daily with cron. To see the monitor work end to
-end, start the service, run `make simulate` (it sends 300 celebrity news articles to the API)
-and then `make drift`.
-
-**When the alarm fires.**
-
-1. Treat the scores as unreliable for the affected traffic. Tell the reviewers.
-2. Look at the report: a high `oov_rate` means new vocabulary or another language; a shift in
-   `fake_probability` alone means the mix of content changed.
-3. Label a sample of the recent articles and evaluate the model on it.
-4. If accuracy has dropped, retrain with data from the new domain (section 2). If it has not,
-   record the finding in the changelog and consider a new reference.
-
-## 4. Known failures
-
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| `Checksum mismatch for ...` | The source file changed, or the download was cut off | Run again. If it persists, inspect the new file. Update the checksum in `params.yaml` only after deciding to adopt the new data; that is a data change and needs a retrain and a changelog entry |
-| Download fails with a network error | kaggle.com or huggingface.co is unreachable | Retry later. Verified files are kept under `data/` and are not downloaded twice |
-| `SchemaError` or `Expected ... rows` in `validate` | The corpus has new columns or a different size | Inspect the file. Adjust `validation` in `params.yaml` deliberately, never to silence the check |
-| `Label semantics look inverted` | The label direction flipped in a new data version | Do not train. Fix the label mapping first |
-| `Quality gate failed` | The data or the code change made the model worse | No model was released; the previous version stays in the registry. Investigate the change |
-| The API does not start: `FileNotFoundError: models/model.joblib` | The pipeline has not been run on this machine, or the image was built before training | `make pipeline`, then start or rebuild |
-| `InconsistentVersionWarning` or an error while loading the model | scikit-learn differs from the version used for training (`models/metadata.json`, `environment`) | Install from `requirements.txt`, or retrain in the new environment |
-| `/predict` answers 422 "Article too short" | The text has fewer than 20 words after cleaning | Expected behaviour; the model is unreliable on very short text |
-| Drift status `insufficient_data` | Fewer than `monitoring.min_rows` predictions in the log | Wait for more traffic |
-| `make mlflow` shows no runs | The UI was started without the SQLite backend | Use `make mlflow`, which passes `--backend-store-uri sqlite:///mlflow.db` |
-| `docker compose up` fails on the `ui` service | The API container is not healthy yet or failed to start | `docker compose logs api` |
-| GitHub Actions fails on `ruff format --check` | Code was committed without formatting | `ruff format .` and commit |
-
-## 5. Keeping the documents alive
-
-`README.md`, `MODEL_CARD.md`, `docs/DATA.md`, this runbook and `CHANGELOG.md` are part of the
-release. Change them in the same commit as the code or data they describe, and update the
-"last reviewed" date when you have checked a document against the system.
+| `Checksum mismatch` | The source file changed or the download was cut off | Run again. Change the checksum only if you decide to use the new data |
+| Download fails | kaggle.com or huggingface.co cannot be reached | Try again later |
+| `SchemaError` or `Expected ... rows` | The data have new columns or a different size | Look at the file before changing `params.yaml` |
+| `Label semantics look inverted` | The labels are the other way round in the new data | Do not train. Fix the labels first |
+| `Quality gate failed` | The change made the model worse | Nothing was released. Find out what changed |
+| `FileNotFoundError: models/model.joblib` | The pipeline has not been run yet | `make pipeline` |
+| `InconsistentVersionWarning` | scikit-learn is not the version used for training | `make install` |
+| `/predict` answers 422 | The text has fewer than 20 words | This is expected |
+| Drift status `insufficient_data` | Fewer than 100 predictions in the log | Wait for more requests |

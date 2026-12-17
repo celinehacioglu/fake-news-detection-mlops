@@ -1,12 +1,6 @@
 """
-This file calculates three metrics for each news article. This way, there’s no need to store the
-article itself.
-The first is the number of words in the article. The second is the proportion of words in the
-article that the model has never seen before.
-The third is the probability of the article being fake, as determined by the model.
-The API records these three metrics for each prediction, and the drift monitor uses them.
-Calculating any of these does not require knowing the news item’s correct label,
-so they can be calculated as soon as the news item arrives.
+Calculates three numbers per article: word count, share of unknown words and fake
+probability.
 """
 
 import pandas as pd

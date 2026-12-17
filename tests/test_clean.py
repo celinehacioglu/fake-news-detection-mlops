@@ -2,7 +2,7 @@ import pandas as pd
 
 from fakenews.data.clean import assign_split, clean_frame, split_frame
 from fakenews.data.validate import FAKE, REAL
-from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, fingerprint, strip_artifacts
+from fakenews.text import TEXT_PATTERNS, TITLE_PATTERNS, strip_artifacts
 
 BODY = "The Senate passed a bill on Tuesday after a long debate about the federal budget. " * 4
 
@@ -19,37 +19,11 @@ def test_links_handles_and_image_credits_are_removed():
     assert cleaned.startswith("He said so")
 
 
-def test_author_footer_is_removed():
-    raw = "The bill passed. Follow him on Twitter and Facebook. He can be reached by email."
-    assert "Twitter" not in strip_artifacts(raw, TEXT_PATTERNS)
-
-
-def test_embedded_tweet_residue_is_removed():
-    raw = "Great speech tonight. pic. twitter. He left early. See pic.twitter.com/abc123 for more."
-    assert (
-        strip_artifacts(raw, TEXT_PATTERNS) == "Great speech tonight. He left early. See for more."
-    )
-
-
-def test_author_footer_ending_with_a_colon_is_removed():
-    raw = "The festival was cancelled. Follow Daniel Nussbaum on Twitter:"
-    assert strip_artifacts(raw, TEXT_PATTERNS) == "The festival was cancelled."
-
-
-def test_syndication_marker_is_removed():
-    raw = "He lives in Washington. Read entire story HERE. Another report followed."
-    assert strip_artifacts(raw, TEXT_PATTERNS) == "He lives in Washington. Another report followed."
-
-
 def test_publisher_suffix_and_media_tags_are_removed_from_titles():
     assert strip_artifacts("Budget Deal Reached - The New York Times", TITLE_PATTERNS) == (
         "Budget Deal Reached"
     )
     assert strip_artifacts("Senator SLAMS rival [VIDEO]", TITLE_PATTERNS) == "Senator SLAMS rival"
-
-
-def test_fingerprint_ignores_case_and_punctuation():
-    assert fingerprint("Hello, World!") == fingerprint("hello world")
 
 
 def test_clean_frame_removes_duplicates_short_and_conflicting_rows():

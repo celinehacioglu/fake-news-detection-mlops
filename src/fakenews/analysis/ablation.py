@@ -1,14 +1,5 @@
 """
-This file checks whether the TF-IDF settings in "params.yaml"actually work.
-Each time, only a single setting is changed, and the selected model is retrained and evaluated using
-the validation data.
-The changes tested are as follows: using only single words, setting the number of words to 50,000 or
-200,000, not removing stop words,
-and using raw word counts without scaling. The test data is not used here at all,
-because these results are only intended to support the choice of settings; they are not the main
-results.
-The results are saved to the "feature_ablation.json" file.
-
+Feature ablation: changes one TF-IDF setting at a time and measures the validation F1.
 """
 
 import json

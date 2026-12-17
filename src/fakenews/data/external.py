@@ -1,16 +1,6 @@
 """
-This script downloads and prepares two external datasets used to test the model.
-These datasets are not used at all during training; they are included solely to see if the model
-performs well on
-news stories of a type it has not seen before. The first is GossipCop, which consists of tabloid
-news stories verified by fact-checkers.
-The second is LIAR2, which consists of short political statements rated for accuracy by PolitiFact.
-In LIAR2,
-statements rated “mostly false” or worse are considered false. Both datasets are cleaned using the
-same rules as the training data.
-News stories and duplicates already present in the training data are removed. Each download is tied
-to a specific version and verified using MD5.
-
+Downloads and prepares the two external test sets, GossipCop and LIAR2.
+They are never used for training.
 """
 
 import logging

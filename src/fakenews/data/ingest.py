@@ -1,12 +1,5 @@
-# This file is the first step of the project. It downloads the dataset from Kaggle and saves it to
-# the computer.
-# Once the download is complete, it calculates the file’s MD5 value and compares it to the value in
-# "params.yaml".
-# If the two don’t match, the file is corrupted or incorrect, and the pipeline stops there.
-# If the file has already been downloaded and verified, it does not download it again, saving time.
-# Kaggle delivers the dataset as a zip archive, so the CSV file is extracted from it first.
-# Even if the download is interrupted, it does not leave a corrupted file behind. External datasets
-# are also downloaded in the same way.
+# Downloads the dataset from Kaggle and checks its MD5 checksum.
+# If the checksum is wrong, the pipeline stops.
 
 import hashlib
 import logging

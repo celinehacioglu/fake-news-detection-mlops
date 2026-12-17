@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml)
 
-This is a machine learning system which scores English language news articles as real or
-fake. It's been built to be reproducible. It takes the raw data and builds a model which can
-then be served, explained and monitored.
+This is an end to end machine learning project
+[Business Project in Big Data & AI (M516A Business Project in Big Data & AI (WS0926))](https://study.gisma.com/courses/14872)
+for GISMA University. Project basically scores English language news articles as real or fake.
+It's been built to be reproducible. It takes the raw data and builds a model which can then be
+served, explained and monitored.
 
 ## The business problem
 
@@ -69,7 +71,7 @@ flowchart LR
 | Serving | FastAPI | Prediction endpoint with input validation and explanations |
 | Interface | Streamlit | Web page for trying the model |
 | Packaging | Docker Compose | API and interface as two containers |
-| Quality | Ruff, pytest, GitHub Actions | Linting and 65 unit tests on every push |
+| Quality | Ruff, pytest, GitHub Actions | Linting and 33 unit tests on every push |
 | Monitoring | Population Stability Index | Detects drift between reference data and logged predictions |
 
 ## Dataset
@@ -142,7 +144,6 @@ were most responsible for the decision.
 ### 3. Monitor drift
 
 ```bash
-make simulate        # send 300 celebrity news articles to the running API
 make drift           # check the API's prediction log against the reference data
 ```
 
@@ -194,9 +195,9 @@ released if its validation F1 is at least 0.90.
 | Document | Content |
 |---|---|
 | [MODEL_CARD.md](MODEL_CARD.md) | Intended use, training data, performance by segment, limitations, ethical considerations |
+| [CHANGELOG.md](CHANGELOG.md) | The main changes and their effect on the score |
 | [docs/DATA.md](docs/DATA.md) | Data dictionary, lineage of every file, dated assumptions |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Environment, retraining and release, alerts, known failures |
-| [CHANGELOG.md](CHANGELOG.md) | Every change to data, features and model, with its effect on the metric |
 
 ## Project structure
 
@@ -205,7 +206,7 @@ released if its validation F1 is at least 0.90.
 - dvc.yaml / dvc.lock      # pipeline definition and recorded state
 - requirements.txt         # pinned versions of every dependency
 - MODEL_CARD.md            # what the model is for and where it fails
-- CHANGELOG.md             # changes and their effect on the metric
+- CHANGELOG.md             # main changes and their effect on the score
 - Dockerfile               # API image
 - docker-compose.yml       # API + web interface
 - app/                     # Streamlit interface
@@ -219,7 +220,7 @@ released if its validation F1 is at least 0.90.
   - analysis/              # exploratory figures, feature ablation
   - models/                # train, evaluate, explain, metrics
   - serving/               # FastAPI application
-  - monitoring/            # signals, drift detection, traffic replay
+  - monitoring/            # signals, drift detection
 - tests/                   # unit tests
 - reports/                 # metrics and figures produced by the pipeline
 - .github/workflows/       # continuous integration

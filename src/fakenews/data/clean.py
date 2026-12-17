@@ -1,21 +1,7 @@
 """
-This file is the third step of the project. It cleans the raw data and prepares it for the model.
-It removes rows with empty text. Then it deletes any traces that reveal which website the news
-article came from,
-for example, the “(Reuters)” tag, links, and author notes. If these traces remained, the model would
-learn to make predictions based
-only on the source, without reading the news article itself. Next, it removes text segments shorter
-than 200 characters,
-as these are not actual news stories. After that it deletes duplicate copies of the same news story.
-This ensures the same story does not appear in both the training and test sets. If the same text is
-labeled with two different tags and
-it’s unclear which one is correct, it discards all such duplicates.
-Finally, it splits the data into a 70% training set, a 15% validation set, and a 15% test set.
-It determines which group each news article belongs to by examining the hash of its text.
-This means that even if a rule changes, each news article always remains in the same group.
-The unprocessed version of each news article is also stored, so the effect of the cleaning process
-on the results can be measured.
-Upon completing the process, it saves a brief report showing how many lines were discarded.
+Cleans the raw data and splits it.
+Removes source artefacts, short texts and duplicates, then assigns each article to train,
+validation or test by a hash of its text.
 """
 
 import hashlib

@@ -1,19 +1,6 @@
 """
-This file evaluates the selected model and seeks answers to three questions.
-First, how well does the model perform on test data it has never seen before?
-Second, how much of the high score achieved by the model trained on raw text is attributable solely
-to source traces?
-Third, does the model still work on news stories from other sources, namely GossipCop and LIAR2?
-The results are presented not as a single number, but as confidence intervals and via
-cross-validation.
-Additionally, the results are analyzed separately based on news article length and publisher.
-This file also checks whether news stories that closely resemble the original affect the results.
-The errors the model is most certain about are listed, and a calculation is made to determine what
-percentage of fake news a review team could
-identify by reading the most suspicious stories. Finally, three graphs are plotted, the results are
-written to the "evaluation.json" file, and
-saved to MLflow.
-
+Evaluates the released model on the test split and on the two external test sets.
+Also compares it with simple baselines and writes the report and the figures.
 """
 
 import json

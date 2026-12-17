@@ -1,10 +1,5 @@
-# This file prepares the text that the model will read.
-# It combines the headline and body of each news article into a single text, separating them with a
-# period.
-# This same combination is used in both training and the API,
-# so the model reads a new news article in the same format it encountered during training.
-# There are two options: the cleaned version of the news article or the raw version.
-# The raw version is used solely to measure the effect of cleaning on the results.
+# Builds the text the model reads: headline and body joined into one string.
+# The same function is used in training and in the API.
 
 import pandas as pd
 

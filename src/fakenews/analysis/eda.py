@@ -1,10 +1,5 @@
 """
-This file plots the initial graphs to explore the dataset.
-It shows the number of real and fake news articles, article lengths,
-source traces in the raw data, and the most frequently occurring words in each class.
-The source traces graph illustrates why the cleaning step is necessary. The graphs are saved in the
-"reports/figures" folder.
-
+Draws the first figures of the data: class balance, article length and source artefacts.
 """
 
 import logging
@@ -12,7 +7,6 @@ import logging
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.feature_extraction.text import CountVectorizer
 
 from fakenews.config import load_params, resolve
 from fakenews.data.validate import FAKE, REAL
@@ -79,24 +73,6 @@ def plot_artifacts(df: pd.DataFrame, ax) -> None:
     horizontal_bars(ax)
 
 
-def plot_top_terms(df: pd.DataFrame, ax_real, ax_fake, n: int = 15) -> None:
-
-    vectorizer = CountVectorizer(stop_words="english", min_df=50, binary=True, max_features=20000)
-    matrix = vectorizer.fit_transform(df["text"])
-    terms = vectorizer.get_feature_names_out()
-    is_fake = (df["label"] == FAKE).to_numpy()
-    diff = (
-        np.asarray(matrix[is_fake].mean(axis=0)).ravel()
-        - np.asarray(matrix[~is_fake].mean(axis=0)).ravel()
-    ) * 100
-    order = np.argsort(diff)
-    for ax, idx, name in ((ax_real, order[:n], "Real"), (ax_fake, order[-n:][::-1], "Fake")):
-        ax.barh(terms[idx][::-1], np.abs(diff[idx])[::-1], color=COLORS[name])
-        ax.set_title(f"Terms over-represented in {name.lower()} articles")
-        ax.set_xlabel("Difference in document frequency (pp)")
-        horizontal_bars(ax)
-
-
 def run() -> None:
     df = load_all()
     fig_dir = resolve(load_params()["eda"]["figure_dir"])
@@ -112,9 +88,6 @@ def run() -> None:
     plot_artifacts(df, ax)
     save(fig, fig_dir / "eda_source_artifacts.png")
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 5))
-    plot_top_terms(df, axes[0], axes[1])
-    save(fig, fig_dir / "eda_top_terms.png")
     logger.info("Figures written to %s", fig_dir)
 
 

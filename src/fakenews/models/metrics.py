@@ -1,10 +1,5 @@
 """
-This file calculates the accuracy, precision, recall, F1, and macro F1 metrics, which measure how
-well the model performs.
-If the model also provides probability scores, it calculates the ROC-AUC as well. Fake news is
-treated as the positive class.
-The same function is used for both training and evaluation, ensuring that all results are measured
-consistently.
+Calculates accuracy, precision, recall, F1 and ROC-AUC. Fake news is the positive class.
 """
 
 import numpy as np

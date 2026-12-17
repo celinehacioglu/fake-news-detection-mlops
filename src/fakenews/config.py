@@ -1,11 +1,5 @@
 """
-This file reads the settings from "params.yaml"and passes them to the rest of the project.
-First, it locates the project’s root directory by checking three locations in order: first the
-"FAKENEWS_ROOT"environment variable,
-then the directory where the command is run (which is the case in Docker), and finally the project
-where this file is located.
-It also converts the relative file paths in "params.yaml"to absolute paths.
-This ensures that the code finds the correct files no matter which directory it is run from.
+Reads params.yaml and finds the project root, so every file uses the same settings.
 """
 
 import os

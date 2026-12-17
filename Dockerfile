@@ -1,11 +1,4 @@
-# This file packages the API as a Docker image. 
-# This ensures that the API works the same way everywhere without requiring any additional installations on the computer. 
-# It starts with Python 3.12 and installs only the packages required by the API using the versions specified in “requirements.txt”, 
-# ensuring the model is loaded using the same versions used during training. 
-# It then copies the code, configuration, and trained model into the image.
-# Since the model file is not in Git, this image must be built after the pipeline runs and the model is generated. 
-# For security, the API runs as an unauthenticated user. Docker checks every 30 seconds to see if the API is running.
-# The API listens on port 8000.
+# Docker image for the API. It installs the pinned packages and starts the API.
 
 FROM python:3.12-slim
 

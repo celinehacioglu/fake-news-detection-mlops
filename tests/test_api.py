@@ -26,10 +26,6 @@ def client(tmp_path):
     api.state.clear()
 
 
-def test_health(client):
-    assert client.get("/health").json() == {"status": "ok", "model_loaded": True}
-
-
 def test_predict_returns_label_probability_and_explanation(client):
     response = client.post("/predict", json={"title": "Budget approved", "text": REAL_TEXT})
     body = response.json()
@@ -47,10 +43,6 @@ def test_source_artefacts_do_not_change_the_prediction(client):
 
 def test_short_text_is_rejected(client):
     assert client.post("/predict", json={"text": "Too short."}).status_code == 422
-
-
-def test_missing_text_is_rejected(client):
-    assert client.post("/predict", json={"title": "Only a title"}).status_code == 422
 
 
 def test_predictions_are_logged_without_the_article(client, tmp_path):

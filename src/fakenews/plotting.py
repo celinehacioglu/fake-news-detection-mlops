@@ -1,8 +1,4 @@
-# This file keeps the look of every figure in one place.
-# The EDA figures and the evaluation figures use the same colours, the same fonts and the same
-# light grid, so the figures in the reports folder look like one set.
-# Real news is always blue and fake news is always red.
-# The helper functions here only change how a figure looks, they never change the numbers.
+# Shared colours and style for all figures. Real news is blue and fake news is red.
 
 import matplotlib
 

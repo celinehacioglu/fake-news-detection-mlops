@@ -1,13 +1,8 @@
-# This file groups all the commands in the project under short names. 
-# Instead of typing out the full commands, simply type “make” followed by the command name. 
-# “make install” installs the necessary packages, and “make pipeline” runs the entire pipeline. 
-# Each step can also be run individually, for example, “make train” or “make evaluate”. “make serve” starts the API,
-# “make ui” starts the web interface, and “make docker” starts both together in Docker. “make simulate” and “make drift” test the drift monitor, 
-# and “make mlflow” displays the experiment logs. “make lint” and “make test” also check the code quality and tests.
-
+# Short names for the project commands. For example, "make pipeline" runs the whole pipeline
+# and "make serve" starts the API.
 
 .PHONY: install pipeline ingest validate clean eda train ablation external evaluate \
-        serve ui docker simulate drift mlflow lint test
+        serve ui docker drift mlflow lint test
 
 install:             
 	pip install -r requirements.txt
@@ -52,9 +47,6 @@ docker:
 	docker compose up --build
 
 # Operations 
-simulate:            
-	python -m fakenews.monitoring.simulate data/external/gossipcop.parquet --rows 300
-
 drift:              
 	python -m fakenews.monitoring.drift
 

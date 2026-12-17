@@ -1,16 +1,6 @@
 """
-This file contains the model training step of the project.
-Three different models are tested: logistic regression, Naive Bayes, and linear SVM.
-For each model, four different settings inparams.yaml”are tested.
-Each test is run twice, once with the raw news data and once with the cleaned data.
-This allows us to see how much the source traces affect the results.
-A total of 24 tests are run, and the results of all of them are recorded in MLflow.
-Then, the best model is selected from among those trained on the cleaned text.
-If the scores are very close, the model with the simplest explanation is preferred. If the selected
-model fails to meet the minimum quality score,
-it is not deployed. If it passes, the model is saved and marked as “production” in MLflow.
-Additionally, details  like the data used and the code version are recorded alongside it.
-For comparison, a version of the same model trained on the raw text is also saved.
+Trains three model types on raw and cleaned text and logs every run to MLflow.
+Picks the best model, applies the quality gate and saves the released model.
 """
 
 import itertools

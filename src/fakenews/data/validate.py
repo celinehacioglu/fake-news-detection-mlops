@@ -1,14 +1,4 @@
-# This file is the second step of the project. It checks the raw data before anything else is built
-# on top of it.
-# It deletes the extra row number column that comes with the CSV file.
-# Then, it examines the columns and their types, the number of rows, and the balance between real
-# and fake news.
-# If there is a problem, the step stops and returns an error. It also verifies which label
-# corresponds to real news.
-# The class that contains the “Reuters” tag more often must be the real news class. Since the labels
-# are reversed on the dataset page,
-# this check ensures that all subsequent results are not reversed. As final step,
-# it saves a brief report containing statistics such as missing values and duplicate rows.
+# Checks the raw data: columns, number of rows, class balance and label direction.
 
 import json
 import logging

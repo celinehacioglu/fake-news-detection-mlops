@@ -1,16 +1,5 @@
 """
-This file explains the model’s decisions. All models in the project assign a weight to each word,
-and a news story’s score is calculated as the sum of these weights. Therefore, it is possible to
-break down each decision word by word.
-There are two types of explanations. The first is a general explanation.
-The words that most strongly indicate whether a news story is real or fake from the model’s
-perspective.
-The second is an explanation for a single news story is that the words that most significantly
-influence that story’s score and
-whether each one pushed the decision toward “real” or “fake.” The API shows the user this second
-type of explanation.
-For logistic regression and Naive Bayes, this explanation is exactly correct; for linear SVM, it is
-approximate.
+Explains the model: the strongest terms overall and the terms behind a single prediction.
 """
 
 import numpy as np

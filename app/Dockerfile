@@ -1,9 +1,4 @@
-# This file packages the web interface as a separate Docker image. 
-# Since the interface does not run the model itself but only communicates with it via the API, 
-# the image is very small. It uses Python 3.12 and installs only the three packages required by the interface (streamlit, 
-# requests, and pandas) using the versions listedrequirements.txt”. For security, it runs as an unauthenticated user. 
-# The interface listens on port 8501. The image must be built from the project’s root directory.
-
+# Docker image for the web interface. It only talks to the API, so it needs few packages.
 
 FROM python:3.12-slim
 

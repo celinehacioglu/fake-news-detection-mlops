@@ -1,18 +1,6 @@
 """
-This file is a drift monitor. It compares three metrics of incoming news.
-These three metrics are its length, the proportion of unknown words, and the likelihood of being
-fake,
-with the news items in the validation dataset. Since the validation dataset was not used during
-model training,
-it shows what new news items should look like when nothing has changed. The comparison is performed
-for each metric using a measure called PSI.
-If the PSI is above 0.2, it means the data has changed, and the file issues a “drift” warning.
-In this case, the model must be tested again with new labeled data before it can be trusted.
-If there are fewer than 100 news articles, no decision is made because the result would not be
-reliable.
-The file can check both the API’s prediction logs and a news article file. The results are saved in
-the "reports" folder.
-
+Drift monitor: compares three signals of new articles with the validation data using PSI.
+A PSI above 0.2 means the incoming news has changed.
 """
 
 import json

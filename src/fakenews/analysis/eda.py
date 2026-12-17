@@ -9,9 +9,6 @@ The source traces graph illustrates why the cleaning step is necessary. The grap
 
 import logging
 
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -19,9 +16,9 @@ from sklearn.feature_extraction.text import CountVectorizer
 
 from fakenews.config import load_params, resolve
 from fakenews.data.validate import FAKE, REAL
+from fakenews.plotting import COLORS, INK, apply_style, horizontal_bars, save, vertical_bars
 
 logger = logging.getLogger(__name__)
-COLORS = {"Real": "#2a78d6", "Fake": "#e34948"}
 
 # (name, column, regex) for each artefact I count in the raw data
 ARTIFACTS = [
@@ -48,6 +45,7 @@ def plot_class_balance(df: pd.DataFrame, ax) -> None:
     ax.bar_label(bars, labels=[f"{c:,}" for c in counts], padding=3)
     ax.set_title("Class balance after cleaning")
     ax.set_ylabel("Articles")
+    vertical_bars(ax)
 
 
 def plot_length(df: pd.DataFrame, ax) -> None:
@@ -55,6 +53,7 @@ def plot_length(df: pd.DataFrame, ax) -> None:
     bins = np.logspace(1.3, 4.2, 50)
     for name, label in (("Real", REAL), ("Fake", FAKE)):
         ax.hist(words[df["label"] == label], bins=bins, alpha=0.6, color=COLORS[name], label=name)
+    ax.grid(axis="y")
     ax.set_xscale("log")
     ax.set_title("Article length")
     ax.set_xlabel("Words per article (log scale)")
@@ -69,12 +68,15 @@ def plot_artifacts(df: pd.DataFrame, ax) -> None:
         rows.append((name, share[REAL], share[FAKE]))
     names, real, fake = zip(*rows[::-1], strict=True)
     y = np.arange(len(names))
-    ax.barh(y + 0.2, real, height=0.38, color=COLORS["Real"], label="Real")
-    ax.barh(y - 0.2, fake, height=0.38, color=COLORS["Fake"], label="Fake")
+    for offset, values, name in ((0.2, real, "Real"), (-0.2, fake, "Fake")):
+        bars = ax.barh(y + offset, values, height=0.36, color=COLORS[name], label=name)
+        ax.bar_label(bars, labels=[f"{v:.1f}%" for v in values], padding=4, fontsize=8, color=INK)
     ax.set_yticks(y, names)
+    ax.set_xlim(0, max(real + fake) * 1.12)
     ax.set_xlabel("Articles containing the artefact (%)")
     ax.set_title("Source artefacts in the raw data")
-    ax.legend(frameon=False)
+    ax.legend(loc="lower right")
+    horizontal_bars(ax)
 
 
 def plot_top_terms(df: pd.DataFrame, ax_real, ax_fake, n: int = 15) -> None:
@@ -92,29 +94,27 @@ def plot_top_terms(df: pd.DataFrame, ax_real, ax_fake, n: int = 15) -> None:
         ax.barh(terms[idx][::-1], np.abs(diff[idx])[::-1], color=COLORS[name])
         ax.set_title(f"Terms over-represented in {name.lower()} articles")
         ax.set_xlabel("Difference in document frequency (pp)")
+        horizontal_bars(ax)
 
 
 def run() -> None:
     df = load_all()
     fig_dir = resolve(load_params()["eda"]["figure_dir"])
     fig_dir.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "font.size": 10})
+    apply_style()
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     plot_class_balance(df, axes[0])
     plot_length(df, axes[1])
-    fig.tight_layout()
-    fig.savefig(fig_dir / "eda_overview.png", dpi=150)
+    save(fig, fig_dir / "eda_overview.png")
 
-    fig, ax = plt.subplots(figsize=(8, 4))
+    fig, ax = plt.subplots(figsize=(8, 4.4))
     plot_artifacts(df, ax)
-    fig.tight_layout()
-    fig.savefig(fig_dir / "eda_source_artifacts.png", dpi=150)
+    save(fig, fig_dir / "eda_source_artifacts.png")
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 5))
     plot_top_terms(df, axes[0], axes[1])
-    fig.tight_layout()
-    fig.savefig(fig_dir / "eda_top_terms.png", dpi=150)
+    save(fig, fig_dir / "eda_top_terms.png")
     logger.info("Figures written to %s", fig_dir)
 
 

@@ -45,6 +45,7 @@ stages:
     cmd: python -m fakenews.analysis.eda
     deps:
       - src/fakenews/analysis/eda.py
+      - src/fakenews/plotting.py
       - data/processed
     params:
       - eda
@@ -106,6 +107,7 @@ stages:
     cmd: python -m fakenews.models.evaluate
     deps:
       - src/fakenews/models/evaluate.py
+      - src/fakenews/plotting.py
       - src/fakenews/models/explain.py
       - src/fakenews/models/metrics.py
       - src/fakenews/models/train.py

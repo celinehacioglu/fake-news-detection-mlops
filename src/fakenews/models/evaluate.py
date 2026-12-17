@@ -20,16 +20,13 @@ import json
 import logging
 
 import joblib
-import matplotlib
-
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import mlflow
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap
 from mlflow.exceptions import MlflowException
 from sklearn.metrics import (
-    ConfusionMatrixDisplay,
     accuracy_score,
     confusion_matrix,
     f1_score,
@@ -43,10 +40,20 @@ from fakenews.features import build_input
 from fakenews.models.explain import top_terms
 from fakenews.models.metrics import classification_metrics
 from fakenews.models.train import build_pipeline
+from fakenews.plotting import (
+    BLUE,
+    GREY,
+    INK,
+    MUTED,
+    RED,
+    apply_style,
+    horizontal_bars,
+    save,
+    vertical_bars,
+)
 from fakenews.text import normalise
 
 logger = logging.getLogger(__name__)
-BLUE, RED, GREY = "#2a78d6", "#e34948", "#8a8f98"
 
 # Publishers we can spot in the raw data: (column, pattern).
 # Only real news has these marks, so this is a breakdown of real news only.
@@ -197,14 +204,45 @@ def confident_errors(probabilities: np.ndarray, test: pd.DataFrame, k: int = 5) 
 
 
 def plot_confusion(matrix: np.ndarray, path) -> None:
-    fig, ax = plt.subplots(figsize=(4.5, 4))
-    ConfusionMatrixDisplay(matrix, display_labels=["Real", "Fake"]).plot(
-        ax=ax, cmap="Blues", colorbar=False, values_format=","
-    )
+    labels = ["Real", "Fake"]
+    shares = matrix / matrix.sum(axis=1, keepdims=True)
+    shades = LinearSegmentedColormap.from_list("blue", ["#eef4fc", BLUE, "#123e75"])
+
+    fig, ax = plt.subplots(figsize=(4.6, 4.2))
+    ax.imshow(shares, cmap=shades, vmin=0, vmax=1)
+    for row in range(2):
+        for col in range(2):
+            color = "white" if shares[row, col] > 0.5 else INK
+            ax.text(
+                col,
+                row - 0.07,
+                f"{matrix[row, col]:,}",
+                ha="center",
+                va="center",
+                fontsize=15,
+                fontweight="bold",
+                color=color,
+            )
+            ax.text(
+                col,
+                row + 0.17,
+                f"{shares[row, col]:.1%} of {labels[row].lower()}",
+                ha="center",
+                va="center",
+                fontsize=8.5,
+                color=color,
+            )
+    ax.set_xticks([0, 1], labels)
+    ax.set_yticks([0, 1], labels)
+    ax.set_xticks([0.5], minor=True)
+    ax.set_yticks([0.5], minor=True)
+    ax.grid(which="minor", color="white", linewidth=4)
+    ax.tick_params(which="both", length=0, colors=INK)
+    ax.spines[:].set_visible(False)
+    ax.set_xlabel("Predicted label")
+    ax.set_ylabel("True label")
     ax.set_title("Confusion matrix (test split)")
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+    save(fig, path)
 
 
 def plot_generalisation(report: dict, path) -> None:
@@ -222,31 +260,35 @@ def plot_generalisation(report: dict, path) -> None:
     lower = [e["roc_auc"] - e["ci95"]["roc_auc"][0] for e in entries]
     upper = [e["ci95"]["roc_auc"][1] - e["roc_auc"] for e in entries]
 
-    fig, ax = plt.subplots(figsize=(7, 4))
-    bars = ax.bar(names, auc, width=0.5, color=BLUE, yerr=[lower, upper], capsize=4)
-    ax.bar_label(bars, fmt="%.2f", padding=6)
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    bars = ax.bar(
+        names,
+        auc,
+        width=0.5,
+        color=BLUE,
+        yerr=[lower, upper],
+        capsize=4,
+        error_kw={"ecolor": INK, "elinewidth": 1.2},
+    )
+    ax.bar_label(bars, fmt="%.3f", padding=6, fontweight="bold")
     ax.axhline(0.5, color=GREY, linestyle="--", linewidth=1)
-    ax.text(2.42, 0.515, "chance", color=GREY, ha="right", fontsize=9)
+    ax.text(0.5, 0.52, "chance (0.5)", color=MUTED, ha="center", fontsize=9)
     ax.set_ylim(0, 1.1)
     ax.set_ylabel("ROC-AUC")
     ax.set_title("Generalisation to unseen sources")
-    ax.spines[["top", "right"]].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+    vertical_bars(ax)
+    save(fig, path)
 
 
 def plot_top_terms(terms: dict, path, n: int = 15) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5), sharex=True)
     for ax, name, color in ((axes[0], "real", BLUE), (axes[1], "fake", RED)):
         labels, weights = zip(*terms[name][:n][::-1], strict=True)
-        ax.barh(labels, np.abs(weights), color=color)
+        ax.barh(labels, np.abs(weights), color=color, height=0.72)
         ax.set_title(f"Strongest indicators of {name} news")
         ax.set_xlabel("Absolute model weight")
-        ax.spines[["top", "right"]].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+        horizontal_bars(ax)
+    save(fig, path)
 
 
 def log_to_released_run(params: dict, metadata: dict, report: dict) -> None:
@@ -333,6 +375,7 @@ def evaluate() -> dict:
 
     figure_dir = resolve(cfg["figure_dir"])
     figure_dir.mkdir(parents=True, exist_ok=True)
+    apply_style()
     plot_confusion(matrix, figure_dir / "confusion_matrix.png")
     plot_generalisation(report, figure_dir / "generalisation.png")
     plot_top_terms(terms, figure_dir / "model_top_terms.png")

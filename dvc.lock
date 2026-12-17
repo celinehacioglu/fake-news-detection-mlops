@@ -90,8 +90,12 @@ stages:
       nfiles: 3
     - path: src/fakenews/analysis/eda.py
       hash: md5
-      md5: 6c5fce0f4855033b8b4ffae074f52cb3
-      size: 4660
+      md5: e782b3c0d84516f384c685e4a28e1e34
+      size: 4741
+    - path: src/fakenews/plotting.py
+      hash: md5
+      md5: 52abf6b7b8003be3b966920207e66845
+      size: 1959
     params:
       params.yaml:
         eda:
@@ -99,16 +103,16 @@ stages:
     outs:
     - path: reports/figures/eda_overview.png
       hash: md5
-      md5: a529bacb35bad13cf53ca68bdffe8b46
-      size: 41771
+      md5: da974791f7178289b0de264a5bf37c81
+      size: 59948
     - path: reports/figures/eda_source_artifacts.png
       hash: md5
-      md5: 81e9afb51282a2eec0b293d8a6600f1d
-      size: 33778
+      md5: 10bed949812f775ddb25965aee21cf72
+      size: 72927
     - path: reports/figures/eda_top_terms.png
       hash: md5
-      md5: 884f7d630759793e9f7b84705fc9999f
-      size: 76277
+      md5: 2d622d614bbb447cea8e40134835614a
+      size: 118575
   train:
     cmd: python -m fakenews.models.train
     deps:
@@ -269,8 +273,8 @@ stages:
       size: 934
     - path: src/fakenews/models/evaluate.py
       hash: md5
-      md5: 56306997824146e6c0e55a6b739a59c3
-      size: 14486
+      md5: 6dc7a8695f8d7b579661f027219dbe83
+      size: 15636
     - path: src/fakenews/models/explain.py
       hash: md5
       md5: 1617fba45fe25aab1fb3050a8fdd7425
@@ -283,6 +287,10 @@ stages:
       hash: md5
       md5: 4a5a5d448a580219389a95a8dcb9fdd0
       size: 8409
+    - path: src/fakenews/plotting.py
+      hash: md5
+      md5: 52abf6b7b8003be3b966920207e66845
+      size: 1959
     - path: src/fakenews/text.py
       hash: md5
       md5: 2128db3d67cda67930e8bd08b86edb24
@@ -305,16 +313,16 @@ stages:
       size: 9431
     - path: reports/figures/confusion_matrix.png
       hash: md5
-      md5: f06df204570c0c9ab83397be0da252e3
-      size: 20832
+      md5: 14b0fd4eabf3a0287f443d9272f80c92
+      size: 48029
     - path: reports/figures/generalisation.png
       hash: md5
-      md5: fbb46b0dcbca6fc6bf93bdd9af5c9f5b
-      size: 34634
+      md5: cf94de9ff721f45988f4b2be00e337e1
+      size: 54890
     - path: reports/figures/model_top_terms.png
       hash: md5
-      md5: 2d5bd7eed3931f95091b70999e3359b3
-      size: 74988
+      md5: bec93543de3c49656e9eaf262403d959
+      size: 117657
   drift_check:
     cmd:
     - python -m fakenews.monitoring.drift data/processed/test.parquet

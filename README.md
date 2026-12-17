@@ -6,8 +6,6 @@ This is a machine learning system which scores English language news articles as
 fake. It's been built to be reproducible. It takes the raw data and builds a model which can
 then be served, explained and monitored.
 
-**Video demonstration:** [link to be added]
-
 ## The business problem
 
 Platforms and newsrooms get vastly more articles than their fact checkers can possibly get
@@ -110,7 +108,7 @@ make install
 ### 1. Run the pipeline
 
 ```bash
-make pipeline        # dvc repro: download, validate, clean, train, evaluate
+make pipeline
 ```
 
 Results are written to `reports/`. Single stages can be run with `make ingest`,
@@ -191,38 +189,6 @@ splits. In the case of a tie logistic regression is selected, as its predictions
 disaggregated precisely into the contribution of each individual term. A model is only
 released if its validation F1 is at least 0.90.
 
-## Design decisions and their evidence
-
-| Decision | Alternative considered | Evidence |
-|---|---|---|
-| Remove source artefacts before training | Train on the text as published | Raw-text accuracy 0.966 owes part of its score to artefacts: the same model drops to 0.927 once they are removed from the test articles, and one rule on "(Reuters)" reaches 0.776 |
-| Drop duplicates before splitting | Split first | 8,456 exact duplicate rows would otherwise sit in both training and test data |
-| Split by content hash | Random shuffle | A change of three rows reshuffled every split and moved validation F1 by more than a point |
-| Words and two-word phrases | Single words only | Validation F1 0.936 against 0.920 |
-| 100,000 features | 50,000 or 200,000 | 0.936 against 0.934 and 0.939. Differences of this size are within the spread between cross-validation folds; 100,000 keeps the model at 4.9 MB |
-| Sublinear term frequency | Raw term counts | 0.936 against 0.931 |
-| Remove stop words | Keep them | 0.936 against 0.939: again within the spread between folds, and without stop words the explanations are not filled with "the" and "of" |
-| Logistic regression | Linear SVM, Naive Bayes | Best or tied validation F1; exact per-term explanations; probabilities without a calibration step |
-| Linear model on TF-IDF | Fine-tuned transformer | Explainable term by term, trains in under a minute on a laptop CPU, and the model file is 4.9 MB. Left as future work, with the caveat that a stronger model can also learn the shortcuts better |
-| Monitor batches, not single requests | Warn per request on unknown vocabulary | Only 34% of off-domain articles would be flagged individually; at batch level the shift is unmistakable (PSI 1.718 against a threshold of 0.2) |
-
-The ablation numbers are in `reports/feature_ablation.json`.
-
-## Monitoring
-
-The API logs three signals for each prediction (it never logs the article itself): the
-length, the proportion of words in the article which are unknown to the model and the
-predicted probability. `make drift` compares their distribution with the validation split
-using the Population Stability Index (PSI), with a PSI above 0.2 indicating drift.
-
-| Batch | Unknown-word rate (PSI) | Predicted probability (PSI) | Verdict |
-|---|---|---|---|
-| WELFake test split | 0.001 | 0.002 | Stable |
-| GossipCop | 1.718 | 1.980 | **Drift** |
-
-The monitor raises the alarm on exactly the dataset where the model fails, without needing
-any labels. What to do when it fires is all in the [runbook](docs/RUNBOOK.md).
-
 ## Documentation
 
 | Document | Content |
@@ -232,43 +198,31 @@ any labels. What to do when it fires is all in the [runbook](docs/RUNBOOK.md).
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | Environment, retraining and release, alerts, known failures |
 | [CHANGELOG.md](CHANGELOG.md) | Every change to data, features and model, with its effect on the metric |
 
-## Limitations
-
-- The model can tell the style and the source, it can't verify the claim.
-- The training data cover US politics from roughly 2015 to 2018 and are almost entirely in
-  English.
-- The labels in the corpus are assigned on a publisher basis rather than on a per article
-  basis.
-- Genuine articles from some publishers are flagged much more often than those from others
-  (see the [model card](MODEL_CARD.md)).
-- Even after removing known artifacts, some shortcuts remain. For example, outlet names
-  inside sentences ("told Reuters", "Breitbart News") are still some of the most potent
-  indicators of real news. The external tests show how much dataset-specific signal remains.
-
 ## Project structure
 
 ```
-├── params.yaml              # all pipeline parameters
-├── dvc.yaml / dvc.lock      # pipeline definition and recorded state
-├── requirements.txt         # pinned versions of every dependency
-├── MODEL_CARD.md            # what the model is for and where it fails
-├── CHANGELOG.md             # changes and their effect on the metric
-├── Dockerfile               # API image
-├── docker-compose.yml       # API + web interface
-├── app/                     # Streamlit interface
-├── docs/                    # data documentation and runbook
-├── src/fakenews/
-│   ├── config.py            # parameter loading
-│   ├── text.py              # cleaning rules shared by pipeline and API
-│   ├── features.py          # model input construction
-│   ├── data/                # ingest, validate, clean, external
-│   ├── analysis/            # exploratory figures, feature ablation
-│   ├── models/              # train, evaluate, explain, metrics
-│   ├── serving/             # FastAPI application
-│   └── monitoring/          # signals, drift detection, traffic replay
-├── tests/                   # unit tests
-├── reports/                 # metrics and figures produced by the pipeline
-└── .github/workflows/       # continuous integration
+- params.yaml              # all pipeline parameters
+- dvc.yaml / dvc.lock      # pipeline definition and recorded state
+- requirements.txt         # pinned versions of every dependency
+- MODEL_CARD.md            # what the model is for and where it fails
+- CHANGELOG.md             # changes and their effect on the metric
+- Dockerfile               # API image
+- docker-compose.yml       # API + web interface
+- app/                     # Streamlit interface
+- docs/                    # data documentation and runbook
+- src/fakenews/
+  - config.py              # parameter loading
+  - text.py                # cleaning rules shared by pipeline and API
+  - features.py            # model input construction
+  - plotting.py            # shared style of all figures
+  - data/                  # ingest, validate, clean, external
+  - analysis/              # exploratory figures, feature ablation
+  - models/                # train, evaluate, explain, metrics
+  - serving/               # FastAPI application
+  - monitoring/            # signals, drift detection, traffic replay
+- tests/                   # unit tests
+- reports/                 # metrics and figures produced by the pipeline
+- .github/workflows/       # continuous integration
 ```
 
 ## Development

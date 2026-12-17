@@ -6,6 +6,7 @@ released model type (logistic regression) on the validation split.
 
 | Date | Area | Change | Why | Effect |
 |---|---|---|---|---|
+| 2026-12-18 | Reports | All figures share one style from `src/fakenews/plotting.py`: value labels, a common axis for the two top-term panels, row percentages in the confusion matrix | The figures should read as one set and be comparable at a glance | None: `reports/evaluation.json` is unchanged, only the images differ |
 | 2026-12-17 | Data | The corpus is downloaded from Kaggle instead of the authors' Zenodo record; the CSV is extracted from Kaggle's zip archive | Kaggle is the source named for the dataset; no account or token is needed | None: the file has the same MD5 checksum, so every later stage is unchanged |
 | 2026-12-06 | Release | **v1.0.0**: first tagged release | Every reported figure must be traceable to one commit | The figures in the README, the model card and the report come from this tag |
 | 2026-12-05 | Operations | Runbook: retraining, release checks, alerts, known failures | Someone else must be able to run and retrain the system | – |

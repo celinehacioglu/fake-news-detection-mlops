@@ -51,7 +51,7 @@ drift:
 	python -m fakenews.monitoring.drift
 
 mlflow:             
-	mlflow ui --backend-store-uri sqlite:///mlflow.db
+	mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 
 # Development
 lint:

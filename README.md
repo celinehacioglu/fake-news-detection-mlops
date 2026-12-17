@@ -115,7 +115,7 @@ make pipeline
 
 Results are written to `reports/`. Single stages can be run with `make ingest`,
 `make validate`, `make clean`, `make eda`, `make train`, `make external` and `make evaluate`.
-`make mlflow` opens the experiment tracking UI at http://localhost:5000.
+`make mlflow` opens the experiment tracking UI at http://localhost:5001.
 
 ### 2. Serve the model
 

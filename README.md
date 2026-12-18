@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml/badge.svg)](https://github.com/celinehacioglu/fake-news-detection-mlops/actions/workflows/ci.yml)
 
+**Video demonstration:** https://www.youtube.com/watch?v=qAQwJUpPKVo
+
 This is an end to end machine learning project
 [Business Project in Big Data & AI (M516A Business Project in Big Data & AI (WS0926))](https://study.gisma.com/courses/14872)
 for GISMA University. Project basically scores English language news articles as real or fake.
